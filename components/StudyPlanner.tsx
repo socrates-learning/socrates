@@ -1124,6 +1124,10 @@ export function StudyPlanner({
   }, [canViewAlgorithmDiagnostics, pathname]);
 
   useEffect(() => {
+    // The hash reader above queues Stats before this first dashboard render settles.
+    // Do not erase the incoming link or dispatch Home over that pending navigation.
+    if (mode === 'dashboard' && getStatsTabFromHash(window.location.hash)) return;
+
     const layout = document.querySelector<HTMLElement>('main.layout');
 
     if (mode === 'stats') {

@@ -113,27 +113,27 @@
 /* Profile sunrise presentation: one private avatar, existing settings and guards. */
 .shell {
   --profile-canvas: var(--appearance-surface, #faf7f0);
-  --profile-heading: #d9b879;
-  --profile-gold: #80613a;
-  --profile-charcoal: #1d2e35;
+  --profile-heading: var(--theme-heading, #d9b879);
+  --profile-gold: var(--theme-action, #80613a);
+  --profile-charcoal: var(--theme-rail, #1d2e35);
   min-height: 100dvh;
   background: var(--profile-canvas);
 }
 :global(:root:not([data-appearance='navy']):not([data-appearance='midnight'])) .shell {
-  --appearance-surface: #fffdf8;
-  --appearance-soft: #f3eee4;
-  --appearance-text: #162b40;
-  --appearance-muted: #52677b;
-  --appearance-line: #ded5c7;
-  --appearance-strong: #80613a;
-  --appearance-link: #80613a;
-  --appearance-focus: #80613a;
-  --profile-canvas: #faf7f0;
-  --profile-heading: #80613a;
+  --appearance-surface: var(--theme-surface, #fffdf8);
+  --appearance-soft: var(--theme-soft, #f3eee4);
+  --appearance-text: var(--theme-text, #162b40);
+  --appearance-muted: var(--theme-muted, #52677b);
+  --appearance-line: var(--theme-line, #ded5c7);
+  --appearance-strong: var(--theme-action, #80613a);
+  --appearance-link: var(--theme-heading, #80613a);
+  --appearance-focus: var(--theme-heading, #80613a);
+  --profile-canvas: var(--theme-canvas, #faf7f0);
+  --profile-heading: var(--theme-heading, #80613a);
 }
 .shell header > div { flex: initial; }
 .shell header nav { overflow: visible; }
-.backHome { position: absolute; z-index: 1; right: clamp(16px, 3vw, 44px); bottom: 16px; min-height: 44px; margin: 0; background: #162b40; border-color: #faf7f0; color: #fffdf8; }
+.backHome { position: absolute; z-index: 1; right: clamp(16px, 3vw, 44px); bottom: 16px; min-height: 44px; margin: 0; background: var(--theme-rail, #162b40); border-color: #faf7f0; color: #fffdf8; }
 .backHome:focus-visible { outline-color: #e9ce98; }
 .page { max-width: 1488px; padding: 22px clamp(20px, 4vw, 60px) 32px; }
 .heading { margin-bottom: 22px; }
@@ -176,7 +176,7 @@
 .leaveActions button:last-child { background: var(--profile-gold); color: #fffdf8; border-color: var(--profile-gold); }
 .leaveActions button:focus-visible { outline-color: var(--appearance-focus); }
 @media (hover: hover) and (pointer: fine) {
-  .primary:hover:not(:disabled), .backHome:hover, .leaveActions button:last-child:hover:not(:disabled) { background: #6e522f; border-color: #6e522f; }
+  .primary:hover:not(:disabled), .backHome:hover, .leaveActions button:last-child:hover:not(:disabled) { background: var(--theme-hover, #6e522f); border-color: var(--theme-hover, #6e522f); }
   .tabs button:hover { color: var(--profile-heading); background: var(--appearance-soft); }
   .secondary:hover:not(:disabled), .camera:hover:not(:disabled), .leaveActions button:first-child:hover:not(:disabled) { border-color: var(--profile-heading); background: var(--appearance-soft); }
 }

@@ -29,7 +29,7 @@ function fixture(options = {}) {
     } },
   };
   const server = loadMediaModule('lib/personal-profile-server.ts', { 'server-only': {}, '@/lib/supabase-server': { createSupabaseServerClient: async () => client } });
-  const bindings = { '@/lib/personal-profile': profile, '@/lib/personal-profile-server': server, '@/lib/content-media/image': image };
+  const bindings = { '@/lib/appearance': loadMediaModule('lib/appearance.ts'), '@/lib/personal-profile': profile, '@/lib/personal-profile-server': server, '@/lib/content-media/image': image };
   return { calls, server, name: loadMediaModule('app/api/profile/route.ts', bindings), photo: loadMediaModule('app/api/profile/photo/route.ts', bindings) };
 }
 function request(method = 'PUT', body = JSON.stringify({ displayName: 'Alexandra' }), type = 'application/json', origin = 'https://fixture.invalid') {
@@ -131,4 +131,29 @@ test('approved Home navigation is preserved except its dedicated Profile destina
 test('new photo route traces the existing isolated decoder and native dependencies', () => {
   const config = readFileSync(new URL('../next.config.ts', import.meta.url), 'utf8');
   assert.match(config, /'\/api\/profile\/photo': \[[\s\S]*?decoder-worker\.cjs[\s\S]*?socrates-media-sharp/);
+});
+
+test('Profile writes only validated cosmetic fields unless other details were submitted', async () => {
+  const payload = { theme: 'astro', appearance: 'midnight' };
+  for (const name of [undefined, 'Alex']) {
+    const f = fixture();
+    const req = request('PUT', JSON.stringify({ ...payload, displayName: name }));
+    req.headers.set('x-profile-owner', actor);
+    const result = await f.name.PUT(req);
+    assert.equal(result.status, 200);
+    assert.equal((await result.json()).theme, 'astro');
+    assert.deepEqual(JSON.parse(JSON.stringify(f.calls[0][1].data)), {
+      socrates_theme: 'astro', socrates_appearance: 'midnight', ...(name ? { full_name: name } : {}),
+    });
+  }
+  const f = fixture();
+  for (const bad of [{ theme: 'astro' }, { appearance: 'light' }, { ...payload, theme: 'url(image)' },
+    { ...payload, appearance: 'dark' }, { ...payload, role: 'admin' }, { ...payload, socrates_theme: 'coastal' }]) {
+    assert.equal((await f.name.PUT(request('PUT', JSON.stringify(bad)))).status, 400);
+  }
+  const stale = request('PUT', JSON.stringify(payload));
+  stale.headers.set('x-profile-owner', 'former-account');
+  assert.equal((await f.name.PUT(stale)).status, 409);
+  assert.equal((await f.name.PUT(request('PUT', JSON.stringify(payload), 'application/json', 'https://other.invalid'))).status, 403);
+  assert.equal(f.calls.length, 0);
 });

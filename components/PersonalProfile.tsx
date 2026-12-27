@@ -2,6 +2,8 @@
 
 import { useCallback, useEffect, useRef, useState, type FormEvent } from 'react';
 import { ArrowLeft, Camera, LockKeyhole, Settings, UserRound } from 'lucide-react';
+import { useAppearance } from '@/components/AppearanceProvider';
+import { AppearanceSelector } from '@/components/AppearanceSelector';
 import { ProfileSecurity } from '@/components/ProfileSecurity';
 import { useRouter } from 'next/navigation';
 import { SocratesShell, useSocratesNavigationGuard } from '@/components/application-shell/SocratesShell';
@@ -35,9 +37,10 @@ function Avatar({ url, className }: { url: string | null; className: string }) {
 }
 
 export function PersonalProfile({ initialTab = 'information', email, initialDisplayName, initialDetails = EMPTY_PERSONAL_DETAILS, memberSince = '', timeZones = ['UTC'], role }: {
-  initialTab?: 'information' | 'security'; email: string; initialDisplayName: string; initialDetails?: PersonalDetails; memberSince?: string; timeZones?: string[]; role: 'admin' | 'editor' | 'learner';
+  initialTab?: 'information' | 'security' | 'preferences'; email: string; initialDisplayName: string; initialDetails?: PersonalDetails; memberSince?: string; timeZones?: string[]; role: 'admin' | 'editor' | 'learner';
 }) {
   const router = useRouter();
+  const appearance = useAppearance();
   const [tab, setTab] = useState<'information' | 'security' | 'preferences'>(initialTab);
   // Do not expose hidden credential fields to browser autofill before the
   // learner opens Security. Once opened, retain that tab's unsaved drafts.
@@ -69,7 +72,7 @@ export function PersonalProfile({ initialTab = 'information', email, initialDisp
   const saving = useRef(false);
   const fileInput = useRef<HTMLInputElement>(null);
   const detailsDirty = JSON.stringify(details) !== JSON.stringify(savedDetails);
-  const profileDirty = displayName !== savedName || detailsDirty || Boolean(file) || removePhoto;
+  const profileDirty = appearance.dirty || displayName !== savedName || detailsDirty || Boolean(file) || removePhoto;
   const dirty = profileDirty || securityDirty;
   const mayLeave = useCallback((resume?: () => void) => {
     if (saving.current || securityBusy) return false;
@@ -160,36 +163,56 @@ export function PersonalProfile({ initialTab = 'information', email, initialDisp
     let name: string; let normalizedDetails: PersonalDetails;
     try { name = normalizeDisplayName(displayName); normalizedDetails = normalizePersonalDetails(details); if (file) validateProfilePhoto(file); }
     catch (cause) { setError((cause as Error).message); return; }
+    if (!appearance.begin()) return;
+    const profileChanged = name !== savedName || detailsDirty;
+    const preference = appearance.dirty ? appearance.preference : undefined;
     saving.current = true; setBusy(true);
     let nameSaved = false;
     let refreshRequired = false;
     try {
-      if (name !== savedName || detailsDirty) {
-        const response = await profileRequest('/api/profile', { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ displayName: name, ...(detailsDirty ? { details: normalizedDetails } : {}) }) });
+      if (profileChanged || preference) {
+        const response = await profileRequest('/api/profile', { method: 'PUT', headers: {
+          'Content-Type': 'application/json', 'x-profile-owner': appearance.owner!,
+        }, body: JSON.stringify({ ...(profileChanged ? { displayName: name } : {}), ...preference, ...(detailsDirty ? { details: normalizedDetails } : {}) }) });
         const result = await response.json();
-        setSavedName(result.displayName); setDisplayName(result.displayName);
+        if (!appearance.current()) return;
+        if (preference && (result.theme !== preference.theme || result.appearance !== preference.appearance)) {
+          throw new Error('Appearance was not confirmed. Please retry.');
+        }
+        if (profileChanged) { setSavedName(result.displayName); setDisplayName(result.displayName); }
         if (detailsDirty) { setSavedDetails(result.details || normalizedDetails); setDetails(result.details || normalizedDetails); }
         nameSaved = true; refreshRequired = result.refreshRequired;
         router.refresh();
       } else { setDisplayName(name); }
       if (file) {
         await profileRequest('/api/profile/photo', { method: 'PUT', headers: { 'Content-Type': file.type }, body: file });
+        if (!appearance.current()) return;
         setSavedPhoto(file); setFile(null); setPhotoError('');
       } else if (removePhoto) {
         await profileRequest('/api/profile/photo', { method: 'DELETE' });
+        if (!appearance.current()) return;
         setSavedPhoto(null); setRemovePhoto(false); setPhotoError('');
       }
-      setMessage(refreshRequired ? 'Changes saved. Sign in again to refresh your Home greeting.' : 'Changes saved.');
+      setMessage(refreshRequired
+        ? preference ? 'Changes saved. Sign in again to refresh your account preferences.' : 'Changes saved. Sign in again to refresh your Home greeting.'
+        : 'Changes saved.');
     } catch (cause) {
+      if (!appearance.current()) return;
       const detail = cause instanceof Error ? cause.message : 'Please try again.';
-      setError(nameSaved ? `Your display name was saved. ${detail}` : detail);
-    } finally { saving.current = false; setBusy(false); }
+      setError(nameSaved && preference ? 'Profile and appearance saved. ' + detail : nameSaved ? `Your display name was saved. ${detail}` : detail);
+    } finally {
+      if (appearance.current()) {
+        appearance.finish(nameSaved ? preference : undefined);
+        saving.current = false; setBusy(false);
+      }
+    }
   }
 
   function changeDetail<K extends keyof PersonalDetails>(key: K, value: PersonalDetails[K]) {
     setDetails(current => ({ ...current, [key]: value })); setMessage(''); setError('');
   }
   function discard() {
+    appearance.preview(null);
     setDisplayName(savedName); setDetails(savedDetails); setFile(null); setRemovePhoto(false); setMessage(''); setError('');
   }
   const tabs = [
@@ -241,11 +264,13 @@ export function PersonalProfile({ initialTab = 'information', email, initialDisp
                 {photoError && <div role="alert" className={styles.error}>{photoError} <button className={styles.secondary} type="button" onClick={() => setPhotoRetry(value => value + 1)}>Retry</button></div>}
               </div>
               <div id="profile-panel-preferences" role="tabpanel" aria-labelledby="profile-tab-preferences" hidden={tab !== 'preferences'}>
-                <div className={styles.sectionHeading}><span className={styles.sectionIcon}><Settings aria-hidden="true" /></span><div><h2>Preferences</h2><p>Your personal language and time-zone preferences.</p></div></div>
+                <div className={styles.sectionHeading}><span className={styles.sectionIcon}><Settings aria-hidden="true" /></span><div><h2>Preferences</h2><p>Language, time zone and workspace appearance.</p></div></div>
                 <div className={styles.formGrid}>
                   <div><label className={styles.field}>Preferred Language <span>(optional)</span><select value={details.language} onChange={event => changeDetail('language', event.target.value)}><option value="">Not set</option>{PROFILE_LANGUAGES.map(([code, label]) => <option key={code} value={code}>{label}</option>)}</select></label><p className={styles.hint}>Saved as a preference. Socrates currently uses English.</p></div>
                   <div><label className={styles.field}>Time Zone <span>(optional)</span><select value={details.timeZone} onChange={event => changeDetail('timeZone', event.target.value)}><option value="">Not set</option>{[...new Set([...timeZones, ...(details.timeZone ? [details.timeZone] : [])])].map(zone => <option key={zone} value={zone}>{zone.replaceAll('_', ' ')}</option>)}</select></label><p className={styles.hint}>Saved privately. Existing study times and deadlines are unchanged.</p></div>
                 </div>
+                <AppearanceSelector preference={appearance.preference} dirty={appearance.dirty}
+                  onChange={next => { setMessage(''); setError(''); appearance.preview(next); }} />
               </div>
               <div className={styles.saveRow}><button type="button" className={styles.secondary} disabled={!profileDirty} onClick={discard}>Discard Changes</button><button type="submit" className={styles.primary} disabled={!profileDirty}>{busy ? 'Saving…' : 'Save Changes'}</button></div>
             </fieldset>

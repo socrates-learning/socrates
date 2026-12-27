@@ -4,7 +4,7 @@ import { projectConceptNavigation } from './creator-concept-navigation.mjs';
 import { projectStudySunrise } from './study-sunrise.mjs';
 import { projectCreatorSunriseStyles } from './creator-sunrise.mjs';
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
+import { readBeforeThemes as readFileSync } from './before-themes.mjs';
 import { createHash } from 'node:crypto';
 
 // Only this exact Home-only stylesheet addition is excluded from historical

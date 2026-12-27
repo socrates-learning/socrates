@@ -102,3 +102,17 @@ test('Stats remains presentation-only and diagnostics remain parent-owned',()=>{
  assert.doesNotMatch(stats,/CreatorAlgorithmDiagnostics|get_creator_algorithm_diagnostics/);
  assert.equal(expand(render(fixture())).type,'fragment');
 });
+
+test('incoming Stats links survive the initial dashboard effect without dispatching Home', () => {
+ const start = planner.indexOf("    const layout = document.querySelector<HTMLElement>('main.layout');");
+ assert.ok(start > 0);
+ const effect = block(planner.slice(planner.lastIndexOf('  useEffect(() => {', start)), '  useEffect(() => {', '  // Tab changes');
+ for (const hash of ['#stats', '#stats-history', '#stats-flagged', '#stats-algorithm', '']) {
+  const calls = [];
+  const window = {location:{hash, pathname:'/', search:'?library=demo'}, history:{replaceState:()=>calls.push('replace')}, dispatchEvent:e=>calls.push(e.type)};
+  compile(block(planner, 'const statsTabHashes:', 'function getStatsTabFromHash') +
+    block(planner, 'function getStatsTabFromHash', '\n}\n') + '\n}\n' + effect,
+    {mode:'dashboard',statsTab:'progress',window,document:{querySelector:()=>({style:{}})},Event,useEffect:fn=>fn()});
+  assert.deepEqual(calls,hash ? [] : ['socrates-open-deck-dashboard']);
+ }
+});

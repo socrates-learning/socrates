@@ -1,5 +1,5 @@
 .page { --account-ink: var(--appearance-text, #092149); --account-muted: var(--appearance-muted, #4c6282); color: var(--account-ink); min-width: 0; }
-.header { display: flex; align-items: center; justify-content: space-between; gap: 20px; padding: 8px clamp(20px, 5vw, 80px); min-height: 118px; color: #fff; background: linear-gradient(90deg, #06152de8, #0c1d3ba6, #06152de8), url('/images/socrates-header-mountains.jpg') center 22% / cover; }
+.header { display: flex; align-items: center; justify-content: space-between; gap: 20px; padding: 8px clamp(20px, 5vw, 80px); min-height: 118px; color: #fff; background: linear-gradient(90deg, #06152de8, #0c1d3ba6, #06152de8), var(--theme-banner, url('/images/socrates-header-mountains.jpg')) center 22% / cover; }
 .logo { display: inline-flex; flex-shrink: 0; border-radius: 6px; }
 .logo img { width: auto; height: 102px; object-fit: contain; }
 .back { display: inline-flex; align-items: center; gap: 8px; min-height: 42px; padding: 10px 18px; border: 1px solid #dae4f3; border-radius: 10px; color: #fff; font-size: .88rem; font-weight: 650; background: #071a36a6; }
@@ -61,23 +61,23 @@
 /* Account sunrise presentation: local colors, existing controls and natural document flow. */
 .page {
   --account-canvas: var(--appearance-surface, #faf7f0);
-  --account-heading: #d9b879;
-  --account-gold: #80613a;
-  --account-charcoal: #1d2e35;
+  --account-heading: var(--theme-heading, #d9b879);
+  --account-gold: var(--theme-action, #80613a);
+  --account-charcoal: var(--theme-rail, #1d2e35);
   min-height: 100dvh;
   background: var(--account-canvas);
 }
 :global(:root:not([data-appearance='navy']):not([data-appearance='midnight'])) .page {
-  --appearance-surface: #fffdf8;
-  --appearance-soft: #f3eee4;
-  --appearance-text: #162b40;
-  --appearance-muted: #52677b;
-  --appearance-line: #ded5c7;
-  --appearance-strong: #80613a;
-  --appearance-link: #80613a;
-  --appearance-focus: #80613a;
-  --account-canvas: #faf7f0;
-  --account-heading: #80613a;
+  --appearance-surface: var(--theme-surface, #fffdf8);
+  --appearance-soft: var(--theme-soft, #f3eee4);
+  --appearance-text: var(--theme-text, #162b40);
+  --appearance-muted: var(--theme-muted, #52677b);
+  --appearance-line: var(--theme-line, #ded5c7);
+  --appearance-strong: var(--theme-action, #80613a);
+  --appearance-link: var(--theme-heading, #80613a);
+  --appearance-focus: var(--theme-heading, #80613a);
+  --account-canvas: var(--theme-canvas, #faf7f0);
+  --account-heading: var(--theme-heading, #80613a);
 }
 .main { max-width: 1360px; padding: 22px clamp(20px, 4vw, 60px) 36px; }
 .title h1, .heading h2 { color: var(--account-heading); font-family: Georgia, 'Times New Roman', serif; font-weight: 700; letter-spacing: -.025em; }

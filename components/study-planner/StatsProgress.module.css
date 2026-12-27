@@ -45,21 +45,21 @@
 /* Stats sunrise presentation: scoped tokens also theme the existing child panels. */
 .shell {
   --stats-canvas: var(--appearance-surface, #faf7f0);
-  --stats-heading: #d9b879;
-  --stats-gold: #80613a;
-  --stats-charcoal: #1d2e35;
+  --stats-heading: var(--theme-heading, #d9b879);
+  --stats-gold: var(--theme-action, #80613a);
+  --stats-charcoal: var(--theme-rail, #1d2e35);
 }
 :global(:root:not([data-appearance='navy']):not([data-appearance='midnight'])) .shell {
-  --appearance-surface: #fffdf8;
-  --appearance-soft: #f3eee4;
-  --appearance-text: #162b40;
-  --appearance-muted: #52677b;
-  --appearance-line: #ded5c7;
-  --appearance-strong: #80613a;
-  --appearance-link: #80613a;
-  --appearance-focus: #80613a;
-  --stats-canvas: #faf7f0;
-  --stats-heading: #80613a;
+  --appearance-surface: var(--theme-surface, #fffdf8);
+  --appearance-soft: var(--theme-soft, #f3eee4);
+  --appearance-text: var(--theme-text, #162b40);
+  --appearance-muted: var(--theme-muted, #52677b);
+  --appearance-line: var(--theme-line, #ded5c7);
+  --appearance-strong: var(--theme-action, #80613a);
+  --appearance-link: var(--theme-heading, #80613a);
+  --appearance-focus: var(--theme-heading, #80613a);
+  --stats-canvas: var(--theme-canvas, #faf7f0);
+  --stats-heading: var(--theme-heading, #80613a);
 }
 .shell:global(.home-v2-shell) {
   background: var(--stats-canvas);

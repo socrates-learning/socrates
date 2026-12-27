@@ -31,7 +31,7 @@
 }
 
 .branded { min-width: 0; }
-.header { display: flex; align-items: center; justify-content: space-between; gap: 24px; min-height: 140px; padding: 8px clamp(20px, 3.2vw, 48px); color: #fff; background: linear-gradient(90deg, rgba(4,18,56,.94), rgba(6,24,70,.78) 50%, rgba(4,18,56,.92)), url('/images/socrates-header-mountains.jpg') center 18% / cover; }
+.header { display: flex; align-items: center; justify-content: space-between; gap: 24px; min-height: 140px; padding: 8px clamp(20px, 3.2vw, 48px); color: #fff; background: linear-gradient(90deg, rgba(4,18,56,.94), rgba(6,24,70,.78) 50%, rgba(4,18,56,.92)), var(--theme-banner, url('/images/socrates-header-mountains.jpg')) center 18% / cover; }
 .brand { display: inline-flex; flex-shrink: 0; border-radius: 6px; }
 .brand img { height: 120px; width: auto; object-fit: contain; }
 .brand:focus-visible { outline: 2px solid var(--appearance-line, #fff); outline-offset: 4px; }
@@ -98,7 +98,7 @@
   --studio-ink: var(--appearance-text, #162b40);
   --studio-muted: var(--appearance-muted, #52677b);
   --studio-line: var(--appearance-line, #ded5c7);
-  --studio-gold: #80613a;
+  --studio-gold: var(--theme-action, #80613a);
   --studio-focus: var(--appearance-focus, #80613a);
   --socrates-header-height: 164px;
   background: var(--studio-canvas);
@@ -106,15 +106,15 @@
 }
 /* Light uses local tokens; the saved dark themes continue inheriting their own colors. */
 :global(:root:not([data-appearance='navy']):not([data-appearance='midnight'])) .branded:is([data-creator-shell], [data-admin-shell], [data-stats-shell], [data-account-shell], [data-profile-shell]) {
-  --appearance-surface: #fffdf8;
-  --appearance-soft: #f3eee4;
-  --appearance-text: #162b40;
-  --appearance-muted: #52677b;
-  --appearance-line: #ded5c7;
-  --appearance-strong: #80613a;
-  --appearance-link: #80613a;
-  --appearance-focus: #80613a;
-  --studio-canvas: #faf7f0;
+  --appearance-surface: var(--theme-surface, #fffdf8);
+  --appearance-soft: var(--theme-soft, #f3eee4);
+  --appearance-text: var(--theme-text, #162b40);
+  --appearance-muted: var(--theme-muted, #52677b);
+  --appearance-line: var(--theme-line, #ded5c7);
+  --appearance-strong: var(--theme-action, #80613a);
+  --appearance-link: var(--theme-heading, #80613a);
+  --appearance-focus: var(--theme-heading, #80613a);
+  --studio-canvas: var(--theme-canvas, #faf7f0);
 }
 .branded:is([data-creator-shell], [data-admin-shell], [data-stats-shell], [data-account-shell], [data-profile-shell]) .header {
   position: relative;
@@ -130,7 +130,7 @@
   position: absolute;
   inset: auto 0 0;
   height: 76px;
-  background: linear-gradient(180deg, rgb(29 46 53 / 8%), rgb(29 46 53 / 28%)), url('/images/socrates-header-mountains.jpg') center 23% / cover;
+  background: linear-gradient(180deg, rgb(29 46 53 / 8%), rgb(29 46 53 / 28%)), var(--theme-banner, url('/images/socrates-header-mountains.jpg')) center 23% / cover;
   border-radius: 0 0 50% 5% / 0 0 9px 3px;
   pointer-events: none;
 }

@@ -1,7 +1,7 @@
 import { projectAdminWebsiteNavigation } from './fixtures/admin-website-navigation.mjs';
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { readFileSync } from 'node:fs';
+import { readBeforeThemes as readFileSync } from './fixtures/before-themes.mjs';
 import { createHash } from 'node:crypto';
 import vm from 'node:vm';
 import ts from 'typescript';

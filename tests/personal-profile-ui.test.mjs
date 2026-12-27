@@ -17,6 +17,10 @@ function setup(transport, name = '', props = {}) {
     react: h.hooks, 'react/jsx-runtime': jsx, 'lucide-react': { UserRound: 'Icon' },
     'next/navigation': { useRouter: () => ({ refresh: () => refresh++ }) },
     '@/components/application-shell/SocratesShell': { SocratesShell: 'Shell', useSocratesNavigationGuard: fn => guard = fn },
+    '@/components/AppearanceSelector': { AppearanceSelector: 'AppearanceSelector' },
+    '@/components/AppearanceProvider': { useAppearance: () => props.session ?? {
+      owner: 'owner', dirty: false, current: () => true, begin: () => true, finish() {}, preview() {},
+    } },
     '@/lib/personal-profile': profile,
     '@/components/ProfileSecurity': { ProfileSecurity: 'Security' },
     './PersonalProfile.module.css': { __esModule: true, default: new Proxy({}, { get: (_o, key) => key }) },
@@ -260,4 +264,33 @@ test('Profile has one avatar in the summary and keeps photo controls under the o
   s.tab('security'); assert.equal(controls().props.hidden, true);
   s.tab('information'); assert.equal(controls().props.hidden, false);
   assert.ok(s.button('Save Changes').props.disabled);
+});
+
+test('Preferences previews locally, guards navigation and preserves the draft on failed save', async () => {
+  let failed = true;
+  const session = {
+    owner: 'owner', dirty: false, current: () => true, begin: () => true,
+    preview(next) { session.preference = next; session.dirty = !!next; },
+    finish(next) { if (next) session.dirty = false; },
+  };
+  const f = setup((url, init) => !init.method ? new Response(null, { status: 204 })
+    : failed ? Response.json({ error: 'Try again' }, { status: 503 }) : Response.json(JSON.parse(init.body)),
+  'Alex', { initialTab: 'preferences', session });
+  await f.load();
+  const change = () => nodes(f.render()).find(n => n.type === 'AppearanceSelector').props.onChange({ theme: 'coastal', appearance: 'navy' });
+  change();
+  assert.equal(f.guard(), false);
+  assert.ok(f.unload().prevented);
+  assert.equal(f.calls.filter(c => c.method === 'PUT').length, 0);
+  f.button('Discard Changes').props.onClick();
+  assert.equal(session.dirty, false);
+  change();
+  f.save(); f.save(); await settle();
+  assert.match(f.text(), /Try again/);
+  assert.equal(session.dirty, true);
+  assert.equal(f.calls.filter(c => c.method === 'PUT').length, 1);
+  failed = false;
+  f.save(); await settle();
+  assert.deepEqual(JSON.parse(f.calls.at(-1).body), { theme: 'coastal', appearance: 'navy' });
+  assert.equal(session.dirty, false);
 });

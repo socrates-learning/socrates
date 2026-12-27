@@ -19,7 +19,7 @@ function fixture(refresh = async () => {}) {
     useState(value) {
       const i = cursor++;
       if (!(i in hooks)) hooks[i] = value;
-      return [hooks[i], next => { hooks[i] = next; }];
+      return [hooks[i], next => { hooks[i] = typeof next === 'function' ? next(hooks[i]) : next; }];
     },
     useEffect(effect, deps) { if (!deps.length) init = effect; },
   };
@@ -127,4 +127,48 @@ test('a late refresh error cannot interrupt the incoming account save', async ()
   await second;
   assert.equal(render().choice, 'system');
   assert.equal(render().saving, false);
+});
+
+test('combined profile saves isolate previews across refresh, account change and sign-out', () => {
+  const { render, notify, requests } = fixture();
+  const next = { theme: 'astro', appearance: 'midnight' };
+  render().preview(next);
+  assert.equal(render().dirty, true);
+  assert.equal(requests.length, 0);
+  notify('a', 'navy', 'TOKEN_REFRESHED');
+  assert.equal(render().preference, next);
+  const first = render();
+  assert.equal(first.begin(), true);
+  assert.equal(first.begin(), false);
+  notify('b', 'system');
+  assert.equal(render().preference.theme, 'official');
+  assert.equal(render().dirty, false);
+  assert.equal(render().begin(), true);
+  first.finish(next);
+  first.preview(next);
+  assert.equal(render().saving, true);
+  assert.equal(render().preference.appearance, 'system');
+  notify(null);
+  assert.equal(render().saving, false);
+  assert.equal(render().begin(), false);
+  assert.equal(render().preference.appearance, 'light');
+});
+
+test('failed profile saves retain preview, discard restores only the confirmed value', () => {
+  const { render } = fixture();
+  const next = { theme: 'coastal', appearance: 'system' };
+  render().preview(next);
+  assert.ok(render().begin());
+  render().finish();
+  assert.equal(render().dirty, true);
+  assert.equal(render().preference, next);
+  render().preview(null);
+  assert.equal(render().preference.appearance, 'navy');
+  render().preview(next);
+  assert.ok(render().begin());
+  render().finish(next);
+  render().preview({ theme: 'simple', appearance: 'light' });
+  render().preview(null);
+  assert.equal(render().preference, next);
+  assert.equal(render().dirty, false);
 });

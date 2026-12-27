@@ -1,3 +1,4 @@
+import { ProfileSession } from '@/components/AppearanceProvider';
 import { redirect } from 'next/navigation';
 import { PersonalProfile } from '@/components/PersonalProfile';
 import { profileDisplayName, profilePersonalDetails } from '@/lib/personal-profile';
@@ -15,5 +16,5 @@ export default async function ProfilePage({ searchParams }: { searchParams: Prom
     throw error;
   }
   const memberSince = account.user.created_at ? new Intl.DateTimeFormat('en-US', { month: 'long', day: 'numeric', year: 'numeric', timeZone: 'UTC' }).format(new Date(account.user.created_at)) : '';
-  return <PersonalProfile initialTab={section === 'security' ? 'security' : 'information'} key={account.user.id} email={account.user.email || ''} initialDisplayName={profileDisplayName(account.user.user_metadata)} initialDetails={profilePersonalDetails(account.user.user_metadata)} memberSince={memberSince} timeZones={['UTC', ...Intl.supportedValuesOf('timeZone')]} role={account.role} />;
+  return <ProfileSession owner={account.user.id}><PersonalProfile initialTab={section === 'preferences' ? 'preferences' : section === 'security' ? 'security' : 'information'} key={account.user.id} email={account.user.email || ''} initialDisplayName={profileDisplayName(account.user.user_metadata)} initialDetails={profilePersonalDetails(account.user.user_metadata)} memberSince={memberSince} timeZones={['UTC', ...Intl.supportedValuesOf('timeZone')]} role={account.role} /></ProfileSession>;
 }

@@ -4,7 +4,7 @@ import { projectStatsSunrise } from './fixtures/stats-sunrise.mjs';
 import { projectCreatorNavigation } from './fixtures/creator-sunrise.mjs';
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { readFileSync } from 'node:fs';
+import { readBeforeThemes as readFileSync } from './fixtures/before-themes.mjs';
 import { createHash } from 'node:crypto';
 import postcss from 'postcss';
 import { projectHomeSunrise } from './fixtures/appearance.mjs';

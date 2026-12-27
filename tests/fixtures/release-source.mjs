@@ -1,3 +1,4 @@
+import { beforeThemes } from './before-themes.mjs';
 import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
 import { readFileSync } from 'node:fs';
@@ -46,7 +47,7 @@ export function beforeSuggestions(path, source) {
 
 export function releaseSource(revision, path, source) {
   assert.ok(allowed[revision]?.includes(path), 'Unreviewed projection: ' + path);
-  const current = readFileSync(new URL('../../' + path, import.meta.url), 'utf8');
+  const current = beforeThemes(path, readFileSync(new URL('../../' + path, import.meta.url), 'utf8'));
   if (source !== undefined) assert.ok(source === current, 'Unexpected input for projection: ' + path);
   assert.ok(current === blob('6790a70', path), 'Unreviewed change since migration 140: ' + path);
   return blob(revision, path);

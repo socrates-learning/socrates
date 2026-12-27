@@ -2,7 +2,7 @@ import Link from 'next/link';
 import DeleteAccount from '@/components/DeleteAccount';
 import { BookOpen, ExternalLink, LockKeyhole, Palette, RefreshCw, UserRound } from 'lucide-react';
 import { SocratesShell } from '@/components/application-shell/SocratesShell';
-import { AppearanceSelector } from '@/components/AppearanceSelector';
+import { AppearanceSummary } from '@/components/AppearanceSelector';
 import styles from '@/components/AccountSettings.module.css';
 import { LibrarySwitcher } from '@/components/LibrarySwitcher';
 import {
@@ -131,7 +131,7 @@ export default async function AccountPage() {
           </section>
           <section className={styles.panel} aria-labelledby="appearance-title">
             <div className={styles.heading}><span className={styles.icon}><Palette aria-hidden="true" /></span><div><h2 id="appearance-title">Appearance</h2><p>Choose how Socrates looks to you.</p></div></div>
-            <AppearanceSelector />
+            <AppearanceSummary />
           </section>
           <section className={styles.panel} aria-labelledby="study-preferences-title">
             <div className={styles.heading}><span className={styles.icon}><BookOpen aria-hidden="true" /></span><div><h2 id="study-preferences-title">Study Preferences</h2><p>Manage your learning environment.</p></div></div>

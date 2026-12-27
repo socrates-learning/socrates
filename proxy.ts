@@ -45,6 +45,8 @@ export async function proxy(request: NextRequest) {
     options?: Parameters<NextResponse['cookies']['set']>[2];
   }> = [];
 
+  requestHeaders.delete('x-socrates-palette');
+  requestHeaders.delete('x-socrates-path');
   requestHeaders.delete(REQUEST_USER_ID_HEADER);
   requestHeaders.delete(REQUEST_USER_EMAIL_HEADER);
   requestHeaders.delete(REQUEST_USER_ROLE_HEADER);
@@ -209,6 +211,11 @@ export async function proxy(request: NextRequest) {
     return applyRefreshedCookies(NextResponse.redirect(homeUrl));
   }
 
+  // Forward only cosmetic values from verified claims, after access checks.
+  const palette = [userMetadata?.socrates_theme, userMetadata?.socrates_appearance]
+    .map(value => typeof value === 'string' && /^[a-z]{1,12}$/.test(value) ? value : '');
+  requestHeaders.set('x-socrates-palette', palette.join(':'));
+  requestHeaders.set('x-socrates-path', pathname.split('/', 2).join('/'));
   requestHeaders.set(REQUEST_USER_ID_HEADER, userId);
   requestHeaders.set(REQUEST_USER_ROLE_HEADER, role);
   requestHeaders.set(

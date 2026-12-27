@@ -1,0 +1,296 @@
+/* Replace each slot independently. Coastal and Astro photography by Itxier G Meziani.
+   Full-frame headers, STUDY landscapes and thumbnail crops need separate focal points. */
+:root {
+  --official-header-image: url('/images/socrates-header-mountains.jpg');
+  --official-study-image: url('/images/socrates-mountains.jpg');
+  --official-card-image: var(--official-header-image);
+  --official-card-position: center 32%;
+  --theme-banner: var(--official-header-image);
+  --theme-study: var(--official-study-image);
+  --home-overlay: linear-gradient(180deg, rgb(30 42 48 / 16%), rgb(20 33 42 / 40%));
+  --workspace-overlay: linear-gradient(180deg, rgb(29 46 53 / 8%), rgb(29 46 53 / 28%));
+  --study-overlay: linear-gradient(180deg, rgb(20 33 42 / 20%), rgb(20 33 42 / 48%));
+
+  --coastal-header-image: url('/images/coastal-header.webp');
+  --coastal-study-image: url('/images/coastal-study.webp');
+  --coastal-card-image: url('/images/coastal-card.webp');
+  --coastal-study-position: center 56%;
+  --coastal-card-position: center 57%;
+  --astro-header-image: url('/images/astro-header.webp');
+  --astro-study-image: url('/images/astro-study.webp');
+  --astro-card-image: url('/images/astro-card.webp');
+  --astro-study-position: center 46%;
+  --astro-card-position: center 48%;
+
+  --simple-art: linear-gradient(117deg, #303c4b 45%, #394757 45%, #505e6e);
+}
+:root[data-theme="coastal"] {
+  --theme-canvas: #eef6f5;
+  --theme-surface: #f9fcfb;
+  --theme-soft: #e0f0ee;
+  --theme-text: #123e50;
+  --theme-muted: #405f68;
+  --theme-line: #749194;
+  --theme-action: #116572;
+  --theme-hover: #0d525e;
+  --theme-heading: #105e68;
+  --theme-rail: #103f50;
+  --theme-highlight: #ffe0a5;
+  --theme-banner: var(--coastal-header-image);
+  --theme-study: var(--coastal-study-image);
+  --home-overlay: linear-gradient(180deg, rgb(0 0 0 / 10%), transparent 60%);
+  --workspace-overlay: none;
+  --study-overlay: radial-gradient(ellipse 175px 90px at center, rgb(0 0 0 / 44%) 10%, transparent 100%);
+}
+:root[data-theme="astro"] {
+  --theme-canvas: #efeff9;
+  --theme-surface: #fcfbff;
+  --theme-soft: #eae7f7;
+  --theme-text: #191d3b;
+  --theme-muted: #525876;
+  --theme-line: #85839d;
+  --theme-action: #604497;
+  --theme-hover: #493574;
+  --theme-heading: #503580;
+  --theme-rail: #1e2144;
+  --theme-highlight: #e0d1ff;
+  --theme-banner: var(--astro-header-image);
+  --theme-study: var(--astro-study-image);
+  --home-overlay: linear-gradient(180deg, rgb(0 0 0 / 10%), transparent 60%);
+  --workspace-overlay: none;
+  --study-overlay: radial-gradient(ellipse 165px 80px at center, rgb(0 0 0 / 20%), transparent);
+}
+:root[data-theme="simple"] {
+  --theme-canvas: #f3f5f7;
+  --theme-surface: #fff;
+  --theme-soft: #e8ecf1;
+  --theme-text: #252b33;
+  --theme-muted: #475569;
+  --theme-line: #7c8590;
+  --theme-action: #435469;
+  --theme-hover: #303e4f;
+  --theme-heading: #334458;
+  --theme-rail: #283440;
+  --theme-highlight: #deeaf6;
+  --theme-banner: var(--simple-art);
+  --theme-study: var(--simple-art);
+  --home-overlay: linear-gradient(#11203233, #11203255);
+  --study-overlay: linear-gradient(#081422a8, #08142296);
+}
+:root[data-theme="coastal"]:not([data-appearance="light"]) {
+  --theme-canvas: #0a202a;
+  --theme-surface: #102b35;
+  --theme-soft: #193f49;
+  --theme-text: #ecfafa;
+  --theme-muted: #b0cbd2;
+  --theme-heading: #8fdfdd;
+  --theme-line: #729da6;
+}
+:root[data-theme="astro"]:not([data-appearance="light"]) {
+  --theme-canvas: #0b1021;
+  --theme-surface: #141934;
+  --theme-soft: #26294a;
+  --theme-text: #f5f3ff;
+  --theme-muted: #c8cedf;
+  --theme-heading: #d3bdff;
+  --theme-line: #888db3;
+}
+:root[data-theme="simple"]:not([data-appearance="light"]) {
+  --theme-canvas: #11151a;
+  --theme-surface: #191d23;
+  --theme-soft: #292f38;
+  --theme-text: #f3f5f7;
+  --theme-muted: #bdcad9;
+  --theme-heading: #d4dfec;
+  --theme-line: #8794a5;
+}
+:root[data-theme]:not([data-theme="official"])[data-appearance="midnight"] {
+  --theme-canvas: #08090b;
+  --theme-surface: #101114;
+  --theme-soft: #1c1e24;
+}
+:root[data-theme]:not([data-theme="official"]) {
+  --appearance-surface: var(--theme-surface);
+  --appearance-soft: var(--theme-soft);
+  --appearance-text: var(--theme-text);
+  --appearance-muted: var(--theme-muted);
+  --appearance-line: var(--theme-line);
+  --appearance-strong: var(--theme-action);
+  --appearance-link: var(--theme-heading);
+  --appearance-focus: var(--theme-heading);
+}
+:root[data-theme]:not([data-theme="official"]) body { background: var(--theme-canvas); }
+:root[data-theme]:not([data-theme="official"]) :is(.home-v2-header, .home-v2-shell[data-home-dashboard]) {
+  --home-canvas: var(--theme-canvas);
+  --home-rail: var(--theme-rail);
+  --home-rail-active: var(--theme-action);
+  --home-rail-hover: var(--theme-action);
+  --home-rail-accent: var(--theme-highlight);
+}
+:root[data-theme] .home-v2-header:has(+ [data-home-dashboard]) {
+  background-image: var(--home-overlay), var(--theme-banner);
+}
+:root[data-theme] .home-v2-shell[data-home-dashboard] .home-v2-study {
+  background-image: var(--study-overlay), var(--theme-study);
+}
+:root[data-theme]:not([data-theme="official"]) .study-v2-header::after {
+  background-image: var(--theme-banner);
+}
+
+:root[data-theme]:not([data-theme="official"])[data-appearance="light"] {
+  --appearance-danger: #a42036;
+  --appearance-success: #166338;
+  --appearance-warning: #79500c;
+}
+:root[data-theme]:not([data-theme="official"]) [data-admin-shell] { --admin-accent: var(--theme-heading); }
+:root[data-theme]:not([data-theme="official"]) .home-v2-shell[data-home-dashboard] nav[aria-label="Socrates workspaces"] :is(a,button):not(:disabled):is(:focus-visible,:hover) {
+  background: var(--theme-action);
+  color: #fff;
+}
+
+/* Keep the Home crop independent of the header artwork for each identity. */
+:root[data-theme="official"] { --study-focal-point: center 20%; }
+:root[data-theme="coastal"] { --study-focal-point: var(--coastal-study-position); }
+:root[data-theme="astro"] { --study-focal-point: var(--astro-study-position); }
+:root[data-theme="simple"] { --study-focal-point: center; }
+
+:root[data-theme] .home-v2-shell[data-home-dashboard] .home-v2-study {
+  background-size: var(--study-size, cover);
+  background-repeat: no-repeat;
+  background-position: var(--study-focal-point, center 20%);
+}
+
+/* Center within the dashboard's Study column, leaving the options alongside. */
+.home-v2-shell[data-home-dashboard] .home-v2-hero > .home-v2-study {
+  place-self: center;
+  width: min(95%, var(--banner-limit));
+  height: var(--banner-height);
+}
+
+@media (max-width: 760px) {
+  .home-v2-shell[data-home-dashboard] .home-v2-hero > .home-v2-study {
+    width: calc(100% - 24px);
+  }
+}
+
+@media (max-width: 719px) {
+  /* The stacked workspace already has 16px padding. Leave 12px per side. */
+  .home-v2-shell[data-home-dashboard] .home-v2-hero > .home-v2-study {
+    width: calc(100% + 8px);
+  }
+}
+
+@media (max-width: 900px) {
+  /* Shift the sun beyond the end of STUDY. Auto height preserves the aspect ratio. */
+  :root[data-theme="coastal"] {
+    --coastal-study-position: 25% 59%;
+    --study-size: cover, 125% auto;
+  }
+  :root[data-theme="astro"] { --astro-study-position: center 49%; }
+}
+
+/* Decorative photographs use their own composition in each workspace.
+   Keep the navigation row outside the image and its hit area. */
+:root {
+  --banner-limit: 1600px;
+  --banner-height: clamp(156px, 16vw, 200px);
+  --banner-inset: clamp(12px, 3vw, 48px);
+  --banner-width: min(var(--banner-limit), 100% - 2 * var(--banner-inset));
+  --banner-radius: 13px;
+  --banner-edge: max(var(--banner-inset), (100% - var(--banner-limit)) / 2);
+  --workspace-position: center 14%;
+  --home-position: center 16%;
+  --session-position: center 14%;
+}
+:root[data-theme="coastal"] {
+  --workspace-position: center 40%;
+  --home-position: center 45%;
+  --session-position: center 40%;
+}
+:root[data-theme="astro"] {
+  --workspace-position: center 45%;
+  --home-position: center 46%;
+  --session-position: center 46%;
+}
+@media (max-width: 900px) {
+  :root { --workspace-position: center 17%; --home-position: center 22%; --session-position: center 17%; }
+  :root[data-theme="coastal"] { --workspace-position: center 52%; --home-position: center 52%; --session-position: center 52%; }
+  :root[data-theme="astro"] { --workspace-position: center 44%; --home-position: center 45%; --session-position: center 45%; }
+}
+
+/* Home only. The logo and fixed rail keep their original sizing.
+   Reserve space for the dashboard controls on shorter desktops. */
+:root[data-theme] .home-v2-header:has(+ [data-home-dashboard]),
+:root[data-theme] .home-v2-shell[data-home-dashboard] {
+  --home-header-height: calc(var(--banner-height) + 12px);
+  --home-hero-height: clamp(180px, min(26vw, 35dvh, 100dvh - 510px), 300px);
+}
+@media (max-width: 719px) {
+  :root[data-theme] .home-v2-header:has(+ [data-home-dashboard]),
+  :root[data-theme] .home-v2-shell[data-home-dashboard] {
+    --home-hero-height: clamp(168px, 24dvh, 196px);
+  }
+}
+:root[data-theme] .home-v2-shell[data-home-dashboard] {
+  min-height: calc(100dvh - var(--home-hero-height) - 12px);
+}
+:root[data-theme] .home-v2-header:has(+ [data-home-dashboard]) {
+  --rail: 0px;
+  --hero-inset: clamp(12px, 1.5vw, 16px);
+  width: auto;
+  margin-inline: calc(var(--rail) + var(--hero-inset)) var(--hero-inset);
+  margin-top: 12px;
+  height: var(--home-hero-height);
+  border-radius: var(--banner-radius);
+  background-position: var(--home-position);
+}
+:root[data-theme] .home-v2-header:has(+ [data-home-dashboard])::after { content: none; }
+@media (min-width: 1101px) {
+  :root[data-theme] .home-v2-header:has(+ [data-home-dashboard]) { --rail: var(--home-rail-width); }
+}
+
+/* These five shells share a desktop 88px or compact 84px navigation row. */
+:root[data-theme] :is([data-creator-shell], [data-profile-shell], [data-admin-shell], [data-account-shell], [data-stats-shell]) {
+  --nav-row: 88px;
+  --socrates-header-height: calc(var(--nav-row) + var(--banner-height));
+}
+@media (max-width: 520px) {
+  :root[data-theme] :is([data-creator-shell], [data-profile-shell], [data-admin-shell], [data-account-shell], [data-stats-shell]) { --nav-row: 84px; }
+}
+:root[data-theme] :is([data-creator-shell], [data-profile-shell], [data-admin-shell], [data-account-shell], [data-stats-shell]) > header {
+  padding-bottom: var(--banner-height);
+}
+:root[data-theme] :is([data-creator-shell], [data-profile-shell], [data-admin-shell], [data-account-shell], [data-stats-shell]) > header::after,
+:root[data-theme] .study-v2-header::after {
+  width: var(--banner-width);
+  margin-inline: auto;
+  height: var(--banner-height);
+  background-image: var(--workspace-overlay), var(--theme-banner);
+  background-position: var(--workspace-position);
+  background-size: cover;
+  background-repeat: no-repeat;
+  border-radius: var(--banner-radius);
+}
+
+/* Keep Back to Home inset from the photograph even on ultrawide displays. */
+:root[data-theme] [data-profile-shell] > header > button:not([aria-haspopup]) {
+  right: calc(var(--banner-edge) + 14px);
+}
+
+/* Creator keeps a fixed navigation area on desktop. Give short windows
+   the compact photo height so the editor and answer controls stay usable. */
+@media (min-width: 901px) and (max-height: 800px) {
+  :root[data-theme] :is([data-creator-shell], .study-v2-header, .study-v2-page) {
+    --banner-height: 156px;
+  }
+}
+
+/* Reuse the existing Study/Cram strip. Keep answer space on short screens. */
+:root[data-theme] .study-v2-header { padding-bottom: calc(var(--banner-height) + 11px); }
+:root[data-theme] .study-v2-header::after { background-position: var(--session-position); }
+:root[data-theme] .study-v2-page { min-height: calc(100dvh - 88px - var(--banner-height)); }
+@media (min-width: 901px) and (min-height: 720px) {
+  :root[data-theme] .study-v2-page .study-v2-card {
+    height: clamp(420px, 100dvh - 184px - var(--banner-height), 720px);
+  }
+}

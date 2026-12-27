@@ -2,7 +2,7 @@ import { projectAdminWebsiteNavigation } from './fixtures/admin-website-navigati
 import { releaseSource } from './fixtures/release-source.mjs';
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { readFileSync } from 'node:fs';
+import { readBeforeThemes as readFileSync } from './fixtures/before-themes.mjs';
 import { createHash } from 'node:crypto';
 import { projectStatsSunrise } from './fixtures/stats-sunrise.mjs';
 const read = path => readFileSync(new URL('../' + path, import.meta.url), 'utf8');

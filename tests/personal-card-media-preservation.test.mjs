@@ -1,3 +1,4 @@
+import { beforeThemes } from './fixtures/before-themes.mjs';
 import { releaseSource } from './fixtures/release-source.mjs';
 import { projectLegacyRetirement } from './fixtures/legacy-personal-retirement.mjs';
 import test from 'node:test';
@@ -10,7 +11,7 @@ const source=path=>projectLegacyRetirement(path,readFileSync(new URL('../'+path,
 const original=path=>execFileSync('git',['show',base+':'+path],{encoding:'utf8'});
 
 test('Study integration changes only the three personal image mounts and their import',()=>{
- const path='components/StudyPlanner.tsx';const text=source(path);
+ const path='components/StudyPlanner.tsx';const text=beforeThemes(path,source(path));
  const additions=text.split('\n').filter(line=>line.includes('PersonalCardMediaContent'));
  assert.equal(additions.length,4);
  assert.equal(additions.filter(line=>line.includes('side="answer"')).length,1);

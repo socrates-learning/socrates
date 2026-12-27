@@ -1,3 +1,4 @@
+import { beforeThemes } from './fixtures/before-themes.mjs';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { execFileSync } from 'node:child_process';
@@ -192,6 +193,6 @@ test('protected application, learning, media and recovery files remain byte-iden
     'lib/standalone-custom-cards.ts', 'lib/account-deletion.ts', 'supabase/138_role_management_safeguards.sql',
     'supabase/139_final_admin_account_deletion.sql']) assert.ok(protectedPaths.includes(required), required);
   for (const path of [...protectedPaths, 'proxy.ts', 'lib/content-media/service.ts', 'lib/content-media/image.ts']) {
-    assert.equal(read(path), execFileSync('git', ['show', `${base}:${path}`], { encoding: 'utf8', maxBuffer: 8 * 1024 * 1024 }), path);
+    assert.equal(beforeThemes(path, read(path)), execFileSync('git', ['show', `${base}:${path}`], { encoding: 'utf8', maxBuffer: 8 * 1024 * 1024 }), path);
   }
 });

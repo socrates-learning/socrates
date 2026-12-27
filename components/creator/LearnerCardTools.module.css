@@ -6,7 +6,7 @@
 .filterGrid button, .actions button, .moveButton { padding: .5rem .8rem; border: 1px solid var(--appearance-line, #ddd3c4); border-radius: 6px; background: var(--appearance-surface, #faf7f0); color: var(--appearance-text, #162b40); cursor: pointer; }
 .hint { font-size: .85rem; line-height: 1.5; color: var(--appearance-muted, #526278); }
 .actions { display: flex; justify-content: flex-end; gap: .6rem; flex-wrap: wrap; margin-top: 1rem; }
-.actions .primary { background: var(--appearance-accent, #80613a); color: var(--appearance-accent-contrast, #fff); }
+.actions .primary { background: var(--appearance-accent, var(--theme-action, #80613a)); color: var(--appearance-accent-contrast, #fff); }
 .destinations { max-height: min(45dvh, 24rem); overflow-y: auto; margin: .8rem 0; padding: .6rem; min-width: 0; border: 1px solid var(--appearance-line, #ddd3c4); border-radius: 8px; }
 .destination { display: flex; align-items: flex-start; gap: .6rem; padding: .65rem .25rem; border-bottom: 1px solid var(--appearance-line, #ddd3c4); overflow-wrap: anywhere; }
 .destination:last-child { border-bottom: 0; }

@@ -1266,24 +1266,24 @@ export function StudyModeStyles() {
         /* Study sunrise presentation: scoped colors and spacing; no content or session changes. */
         .study-v2-header, .study-v2-page {
           --study-canvas: var(--appearance-surface, #faf7f0);
-          --study-gold: #80613a;
-          --study-accent: #d9b879;
+          --study-gold: var(--theme-action, #80613a);
+          --study-accent: var(--theme-heading, #d9b879);
           --study-ink: var(--appearance-text, #162b40);
-          --study-focus: #d9b879;
+          --study-focus: var(--theme-heading, #d9b879);
           color: var(--study-ink);
         }
         :root:not([data-appearance='navy']):not([data-appearance='midnight']) :is(.study-v2-header, .study-v2-page) {
-          --appearance-surface: #fffdf8;
-          --appearance-soft: #f3eee4;
-          --appearance-text: #162b40;
-          --appearance-muted: #52677b;
-          --appearance-line: #ded5c7;
-          --appearance-strong: #80613a;
-          --appearance-link: #80613a;
-          --appearance-focus: #80613a;
-          --study-canvas: #faf7f0;
-          --study-accent: #80613a;
-          --study-focus: #80613a;
+          --appearance-surface: var(--theme-surface, #fffdf8);
+          --appearance-soft: var(--theme-soft, #f3eee4);
+          --appearance-text: var(--theme-text, #162b40);
+          --appearance-muted: var(--theme-muted, #52677b);
+          --appearance-line: var(--theme-line, #ded5c7);
+          --appearance-strong: var(--theme-action, #80613a);
+          --appearance-link: var(--theme-heading, #80613a);
+          --appearance-focus: var(--theme-heading, #80613a);
+          --study-canvas: var(--theme-canvas, #faf7f0);
+          --study-accent: var(--theme-heading, #80613a);
+          --study-focus: var(--theme-heading, #80613a);
         }
         .study-v2-header {
           position: relative;
@@ -1297,7 +1297,7 @@ export function StudyModeStyles() {
           position: absolute;
           inset: auto 0 0;
           height: 76px;
-          background: linear-gradient(180deg, rgb(29 46 53 / 8%), rgb(29 46 53 / 28%)), url('/images/socrates-header-mountains.jpg') center 23% / cover;
+          background: linear-gradient(180deg, rgb(29 46 53 / 8%), rgb(29 46 53 / 28%)), var(--theme-banner, url('/images/socrates-header-mountains.jpg')) center 23% / cover;
           border-radius: 0 0 50% 5% / 0 0 9px 3px;
           pointer-events: none;
         }
