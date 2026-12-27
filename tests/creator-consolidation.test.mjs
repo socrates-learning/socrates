@@ -1,17 +1,18 @@
+import * as current from './fixtures/creator-question-workflow.mjs';
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { readFileSync } from 'node:fs';
-import { editor, nodes, button, expandChrome, text } from './fixtures/creator-role-workspaces.mjs';
+import { editor, nodes, button } from './fixtures/creator-role-workspaces.mjs';
 
 const fields = h => nodes(h.render().tree).filter(n => n.type?.name === 'PersonalCardField');
 for (const role of ['admin', 'editor', 'learner']) {
   test(`${role}: canonical Creator has no new Deck or personal-management sections`, () => {
-    const h = editor({role, placed: true});
-    const tree = expandChrome(h.render().tree);
-    assert.deepEqual(nodes(tree).filter(n => n.props?.role === 'tab').map(text),
-      role === 'learner' ? ['Questions', 'Flagged'] : ['Content', 'Questions', 'Tags', 'Flagged', 'Search']);
-    assert.ok(!nodes(tree).some(n => ['PersonalDecksBrowser', 'CreatorPersonalContentPanel'].includes(n.type?.name)));
-    assert.ok(!nodes(tree).some(n => n.type === 'button' && /^(Personal Decks|New Personal Concept|New Personal Topic)$/.test(text(n).trim())));
+    const h = current.editor({role, placed: true});
+    const tree = current.expandChrome(h.render().tree);
+    assert.deepEqual(current.nodes(tree).filter(n => n.props?.role === 'tab').map(current.text),
+      role !== 'admin' ? ['Questions', 'Flagged'] : ['Content', 'Questions', 'Tags', 'Flagged', 'Search']);
+    assert.ok(!current.nodes(tree).some(n => ['PersonalDecksBrowser', 'CreatorPersonalContentPanel'].includes(n.type?.name)));
+    assert.ok(!current.nodes(tree).some(n => n.type === 'button' && /^(Personal Decks|New Personal Concept|New Personal Topic)$/.test(current.text(n).trim())));
     assert.equal(h.calls.length, 0);
   });
   test(`${role}: the existing owned Card uses the shared editor without changing its type or attribution`, async () => {
@@ -57,7 +58,7 @@ test('visual Card editing has no persistence, official-media or learning-mutatio
 
 test('legacy route keeps learner compatibility and its existing staff redirect', () => {
   const route = readFileSync(new URL('../app/study-creator/page.tsx', import.meta.url), 'utf8');
-  assert.match(route, /if \(role === 'admin' \|\| role === 'editor'\) redirect\('\/creator'\)/);
+  assert.match(route, /if \(role === 'admin' \|\| role === 'editor'\) \{[\s\S]*?loadCreatorPersonalContent[\s\S]*?if \(!material\.concepts\.length && !material\.cards\.length && !material\.hasLegacyCollections\) redirect\('\/creator'\)/);
   assert.match(route, /<StudyCreatorClient officialBrowser=\{officialBrowser\} ownerId=\{userId\}/);
   const legacy = readFileSync(new URL('../components/StudyCreatorClient.tsx', import.meta.url), 'utf8');
   assert.match(legacy, /<PersonalDecksBrowser/);

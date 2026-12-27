@@ -30,7 +30,7 @@ test('Flagged browser reads and removes only owner-scoped flags', () => {
 test('the older learner Creator route also uses personal-only flags and preserves staff routing', async () => {
   assert.match(client, /<StudyCreatorFlaggedBrowser\s+material=\{\{ topics, concepts, cards, overlays \}\}\s+ownerId=\{ownerId\}\s+learnerPresentation\s*\/>/);
   const route = await readFile(new URL('../app/study-creator/page.tsx', import.meta.url), 'utf8');
-  assert.match(route, /if \(role === 'admin' \|\| role === 'editor'\) redirect\('\/creator'\)/);
+  assert.match(route, /if \(role === 'admin' \|\| role === 'editor'\) \{[\s\S]*?loadCreatorPersonalContent[\s\S]*?if \(!material\.concepts\.length && !material\.cards\.length && !material\.hasLegacyCollections\) redirect\('\/creator'\)/);
   assert.match(flagged, /learnerPresentation \? flagQuery\.is\('question_id', null\) : flagQuery/);
 });
 

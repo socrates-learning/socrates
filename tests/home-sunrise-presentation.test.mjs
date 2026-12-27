@@ -1,3 +1,4 @@
+import { releaseSource } from './fixtures/release-source.mjs';
 import { projectAdminWebsiteNavigation } from './fixtures/admin-website-navigation.mjs';
 import { projectStatsSunrise } from './fixtures/stats-sunrise.mjs';
 import { projectCreatorNavigation } from './fixtures/creator-sunrise.mjs';
@@ -41,7 +42,17 @@ for (const [path, expected] of Object.entries({
   'lib/appearance.ts': 'a155794d7dc2fae1610a52fd2a1b37cd3cfcdf2158ac0a9a0d1704d65f6c1f9f',
   'app/appearance.css': '4be57050307cbf106f88004881833a41e353cd130b559c6003cbeb6cf1ecf241',
   'components/HomeProfileAvatar.tsx': '3e3f46c9502619ccf30a84f357302b9354679fc30218e058dfd94ed5180e1c0b',
-})) test(`unchanged behavior and security: ${path}`, () => assert.equal(hash(path === 'components/application-shell/SocratesShell.tsx' ? projectCreatorNavigation(projectAdminWebsiteNavigation(read(path))) : projectStatsSunrise(path, read(path))), expected));
+ })) test(`unchanged behavior and security: ${path}`, () => {
+  let source = read(path);
+  if (path === 'components/application-shell/SocratesShell.tsx') {
+    source = projectCreatorNavigation(projectAdminWebsiteNavigation(source));
+  } else if (path === 'components/AppearanceProvider.tsx') {
+    source = projectSessionGuard(source);
+  } else {
+    source = projectStatsSunrise(path, path.endsWith('StudyPlanner.tsx') ? releaseSource('01b5f89', path) : source);
+  }
+  assert.equal(hash(source), expected);
+});
 
 test('Home palette follows existing dark appearance tokens without redefining them', () => {
   const tokens = {};
@@ -90,3 +101,30 @@ test('Topic expansion uses natural page flow with stationary desktop navigation'
   assert.match(block, /prefers-reduced-motion: reduce/);
   assert.doesNotMatch(block, /overflow(?:-y)?:\s*(?:hidden|clip)|display:\s*none/);
 });
+
+// Exact rollback of the account-switch guard for this historical source hash only.
+function projectSessionGuard(source) {
+  const changes = [
+    [
+      "  useEffect(() => {\n    let mounted = true;\n    let receivedSession = false;\n    void supabase.auth.getUser().then(({ data }) => {\n      if (!mounted || receivedSession) return;\n      account.current = data.user?.id ?? null;\n      setChoice(accountAppearance(data.user?.user_metadata));\n",
+      "  useEffect(() => {\n    let mounted = true;\n    const start = generation.current;\n    void supabase.auth.getUser().then(({ data }) => {\n      if (!mounted || generation.current !== start) return;\n      account.current = data.user?.id ?? null;\n      setChoice(accountAppearance(data.user?.user_metadata));\n"
+    ],
+    [
+      "    const { data: { subscription } } = supabase.auth.onAuthStateChange((_event, session) => {\n      if (!mounted) return;\n      receivedSession = true;\n      const incoming = session?.user.id ?? null;\n      // Token refreshes belong to the same save. A new identity never does.\n      if (incoming !== account.current) {\n        generation.current += 1;\n        account.current = incoming;\n        pending.current = false;\n        setSaving(false);\n      }\n      if (!pending.current) setChoice(accountAppearance(session?.user.user_metadata));\n      setReady(true);\n      setError('');\n    });\n    return () => {\n      mounted = false;\n      generation.current += 1;\n      pending.current = false;\n      subscription.unsubscribe();\n    };\n  }, []);\n\n",
+      "    const { data: { subscription } } = supabase.auth.onAuthStateChange((_event, session) => {\n      if (!mounted) return;\n      generation.current += 1;\n      account.current = session?.user.id ?? null;\n      if (!pending.current || !session) setChoice(accountAppearance(session?.user.user_metadata));\n      setReady(true);\n      setError('');\n    });\n    return () => { mounted = false; subscription.unsubscribe(); };\n  }, []);\n\n"
+    ],
+    [
+      "    if (pending.current || !ready || !account.current) return;\n    const userId = account.current;\n    const started = generation.current;\n    const isCurrent = () => account.current === userId && generation.current === started;\n    pending.current = true;\n    setSaving(true);\n",
+      "    if (pending.current || !ready || !account.current) return;\n    const userId = account.current;\n    pending.current = true;\n    setSaving(true);\n"
+    ],
+    [
+      "      const result = await response.json();\n      if (!response.ok || result.appearance !== next) throw new Error(result.error || 'Appearance could not be saved. Please try again.');\n      if (!isCurrent()) return;\n      setChoice(next);\n      // Refresh this browser's metadata too, so later route changes and sign-ins agree.\n      await supabase.auth.refreshSession();\n    } catch (reason) {\n      if (isCurrent()) setError(reason instanceof Error ? reason.message : 'Appearance could not be saved. Please try again.');\n    } finally {\n      if (isCurrent()) {\n        pending.current = false;\n        setSaving(false);\n      }\n    }\n  }\n\n",
+      "      const result = await response.json();\n      if (!response.ok || result.appearance !== next) throw new Error(result.error || 'Appearance could not be saved. Please try again.');\n      if (account.current !== userId) return;\n      setChoice(next);\n      // Refresh this browser's metadata too, so later route changes and sign-ins agree.\n      await supabase.auth.refreshSession();\n    } catch (reason) {\n      if (account.current === userId) setError(reason instanceof Error ? reason.message : 'Appearance could not be saved. Please try again.');\n    } finally { pending.current = false; setSaving(false); }\n  }\n\n"
+    ]
+  ];
+  for (const [current, prior] of changes) {
+    assert.equal(source.split(current).length, 2);
+    source = source.replace(current, prior);
+  }
+  return source;
+}

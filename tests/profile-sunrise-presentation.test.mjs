@@ -1,3 +1,4 @@
+import { projectAdminWebsiteNavigation } from './fixtures/admin-website-navigation.mjs';
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { readFileSync } from 'node:fs';
@@ -12,7 +13,8 @@ const prior = {
   "components/application-shell/SocratesShell.module.css": "23fd2a5718acfeca5f9ab993ddbf24581d36dda4aea690cab7d78d0eb2a6a319"
 };
 for (const [path, expected] of Object.entries(prior)) test(`Profile presentation retains the previous complete source: ${path}`, () => {
-  assert.equal(hash(projectProfileSunrise(path, read(path))), expected);
+  const frozen = path.endsWith('SocratesShell.tsx') ? projectAdminWebsiteNavigation(read(path)) : read(path);
+  assert.equal(hash(projectProfileSunrise(path, frozen)), expected);
   if (path.endsWith('PersonalProfile.module.css')) assert.throws(() => projectProfileSunrise(path, read(path) + '\n/* unexpected */\n'));
   else assert.notEqual(hash(projectProfileSunrise(path, read(path) + '\n// unexpected change\n')), expected);
 });

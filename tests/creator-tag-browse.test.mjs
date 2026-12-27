@@ -1,3 +1,4 @@
+import { editor as currentEditor } from './fixtures/creator-question-workflow.mjs';
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { editor, nodes, text, expandChrome, formatSaveResponse } from './fixtures/creator-role-workspaces.mjs';
@@ -34,7 +35,16 @@ function button(tree, label) {
 const settle = () => new Promise(resolve => setImmediate(resolve));
 
 for (const role of ['admin', 'editor']) for (const surface of ['concept', 'question']) {
-  test(`${role}/${surface}: collapsed Browse, 50-row pages, out-of-page selection and no browsing writes`, async () => {
+  test(role === 'editor' ? `editor: no ${surface} tag manager or catalog request` : `${role}/${surface}: collapsed Browse, 50-row pages, out-of-page selection and no browsing writes`, async () => {
+    if (role === 'editor') {
+      const h = currentEditor({ role, placed: true });
+      h.render().setActiveCreatorTab(surface === 'concept' ? 'content' : 'questions');
+      assert.equal(h.render().creatorAuthority.canManageTags, false);
+      assert.ok(!nodes(h.render().tree).some(n => n.props?.['data-tag-browse']));
+      assert.deepEqual(h.reads, []);
+      assert.deepEqual(h.calls, []);
+      return;
+    }
     const h = editor({ role, readResponse: readCatalog });
     let e = h.render(); if (surface === 'question') e.setActiveCreatorTab('questions'); e = h.render();
     const dirty = e.isDirty;

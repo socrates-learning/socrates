@@ -1,3 +1,4 @@
+import { beforeSuggestions } from './release-source.mjs';
 import { projectIndependentTopicLocations } from './independent-topic-locations.mjs';
 import { projectConceptNavigation } from './creator-concept-navigation.mjs';
 import { projectStudySunrise } from './study-sunrise.mjs';
@@ -45,6 +46,11 @@ export function readAppearanceSource(path, options) {
   const content = projectConceptNavigation(path, readFileSync(path, options));
   const relative = String(path).match(/(components\/(?:CreatorStudioV2Client|StudyPlanner)\.tsx)$/)?.[1];
   const raw = relative && typeof content === 'string' ? projectIndependentTopicLocations(relative, content) : content;
+  // The independent-location proof returns the suggestions release. Older
+  // planner tests predate suggestions, whose own test covers the intervening delta.
+  if (relative === 'components/StudyPlanner.tsx' && typeof raw === 'string') {
+    return projectAppearance(projectStudySunrise(path, beforeSuggestions(relative, raw)));
+  }
   const value = typeof raw === 'string' ? projectStudySunrise(path, raw) : raw;
   if (typeof value !== 'string') return value;
   const home = String(path) === 'app/home.css' || String(path).endsWith('/app/home.css');

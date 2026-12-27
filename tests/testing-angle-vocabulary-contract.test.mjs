@@ -44,7 +44,16 @@ function setup(role = 'admin') {
 }
 
 for (const role of ['admin', 'editor']) {
-  test(`${role}: catalog management leaves the unified control and Question draft intact`, async () => {
+  test(role === 'editor' ? `editor: cannot mutate the official Testing Angle vocabulary` : `${role}: catalog management leaves the unified control and Question draft intact`, async () => {
+    if (role === 'editor') {
+      const { h } = setup(role);
+      assert.equal(h.render().creatorAuthority.canManageTestingAngleVocabulary, false);
+      assert.ok(!text(h.render().tree).includes('Manage Testing Angles'));
+      h.render().setTestingAngleNameDraft('Forbidden');
+      assert.equal(await h.render().mutateTestingAngleCatalog('create-testing-angle'), false);
+      assert.deepEqual(h.calls, []);
+      return;
+    }
     const { h } = setup(role);
     h.render().selectExistingQuestion(question);
     const pristine = draft(h);

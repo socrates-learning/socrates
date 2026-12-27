@@ -9,6 +9,7 @@ import * as jsx from 'react/jsx-runtime';
 import * as cards from '../lib/standalone-custom-cards.ts';
 import * as search from '../lib/learner-card-search.ts';
 import { containTopicDialogFocus } from '../lib/topic-detachment.ts';
+import { projectLegacyRetirement } from './fixtures/legacy-personal-retirement.mjs';
 import { projectLearnerCardTools } from './fixtures/learner-card-tools.mjs';
 import { loadConceptModule } from './fixtures/concept-media-authoring.mjs';
 const cardMedia=loadConceptModule('lib/personal-card-media.ts',{});
@@ -129,8 +130,8 @@ test('mounted My Cards combines text/source, Topic and dates, clears filters, an
 test('historical integrity projection permits only exact learner integration and rejects unrelated changes',()=>{
  const path='components/CreatorStudioV2Client.tsx',source=readFileSync(new URL('../'+path,import.meta.url),'utf8');
  const baseline=execFileSync('git',['show','a7d7e545cc9b59e02d864c1523484a6b0d4f5099:'+path],{encoding:'utf8'});
- assert.equal(projectLearnerCardTools(path,source),baseline);
+ assert.equal(projectLearnerCardTools(path,projectLegacyRetirement(path,source)),baseline);
  for(const changed of [source+'\n// unrelated change',source.replace('function saveCurrentQuestion','function changedSaveCurrentQuestion'),source.replace('topics={learnerTopics}','topics={[]}')]){
-  assert.notEqual(changed,source);assert.throws(()=>projectLearnerCardTools(path,changed),/Exact learner/);
+  assert.notEqual(changed,source);assert.throws(()=>projectLearnerCardTools(path,projectLegacyRetirement(path,changed)),/Exact learner/);
  }
 });

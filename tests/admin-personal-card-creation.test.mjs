@@ -14,25 +14,24 @@ for(const role of ['admin','learner','editor']) {
   test(`${role}: new creation restrictions preserve historical access`,()=>{
     const capabilities=manifest(role);
     assert.deepEqual(capabilities.personal,{
-      createTopic:true,createConcept:role==='editor',createCard:role!=='admin',editOwnContent:true,
-      deleteOwnContent:true,createOfficialContextOverlay:role==='editor',managePersonalDecks:true,manageFlags:true,
+      createTopic:role!=='editor',createConcept:false,createCard:role==='learner',editOwnContent:true,
+      deleteOwnContent:true,createOfficialContextOverlay:false,managePersonalDecks:true,manageFlags:true,
     });
     const command={type:'create-card',target:'personal',ownerId:'owner',conceptKey:'personal:concept:owned'};
-    if(role!=='editor') assert.throws(()=>resolveCreatorCommandRoute(command,capabilities),/creation is not permitted/);
-    else assert.equal(resolveCreatorCommandRoute(command,capabilities),'personal-card-owner-write');
+    assert.throws(()=>resolveCreatorCommandRoute(command,capabilities),/creation is not permitted/);
     assert.equal(resolveCreatorCommandRoute({type:'update-card',target:'personal',ownerId:'owner',cardKey:'personal:card:owned'},capabilities),'personal-card-owner-write');
     assert.throws(()=>resolveCreatorCommandRoute({...command,ownerId:'other'},capabilities),/only the signed-in owner/);
     assert.throws(()=>resolveCreatorCommandRoute({type:'update-card',target:'personal',ownerId:'other',cardKey:'personal:card:owned'},capabilities),/only the signed-in owner/);
-    assert.equal(capabilities.official.saveConcept,role!=='learner');
-    assert.equal(capabilities.official.saveQuestion,role!=='learner');
+    assert.equal(capabilities.official.saveConcept,role==='admin');
+    assert.equal(capabilities.official.saveQuestion,role==='admin');
     assert.equal(capabilities.official.manageTopicTree,role==='admin');
     assert.equal(capabilities.administration.manageUsersAndRoles,role==='admin');
   });
   test(`${role}: actual released Creator UI preserves personal access and authorized creation`,()=>{
     const h=editor({role,placed:true});let e=h.render();
     const action=nodes(e.tree).find(n=>n.type==='button'&&text(n)==='Add Custom Card');
-    assert.equal(Boolean(action),role==='editor');
-    assert.equal(e.creationDestination,role==='learner'?'personal':'official');
+    assert.equal(Boolean(action),false);
+    assert.equal(e.creationDestination,role==='admin'?'official':'personal');
     assert.equal(e.showPersonalCreatorTopics,true);
     e.setStandaloneCards([{id:'old-card',owner_id:'owner',concept_id:null,question:'Old Front',answer:'Old Back',library_node_id:'topic',library_id:'library',personal_topic_id:null,created_at:'2026-01-01',updated_at:'2026-01-01'}]);
     h.render().selectExistingQuestion({source:'personal',id:'old-card',conceptId:null});e=h.render();

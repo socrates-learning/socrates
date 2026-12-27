@@ -62,7 +62,15 @@ function browseSnapshot(h) {
 }
 
 for (const role of ['admin', 'editor']) {
-  test(`${role}: cold Flagged handoff survives late placements and matches warm Search browsing context`, async () => {
+  test(role === 'editor' ? `editor: late placement data never enables official Flagged editing` : `${role}: cold Flagged handoff survives late placements and matches warm Search browsing context`, async () => {
+    if (role === 'editor') {
+      const h = setup({ role });
+      assert.equal(action(h), undefined);
+      h.render().setQuestionConceptsByTopicId({ destination: [{ id: 'primary', name: 'Primary' }] });
+      assert.equal(action(h), undefined);
+      assert.deepEqual(h.reads, []);
+      return;
+    }
     const placements = { topic: [], destination: [{ id: 'primary', name: 'Primary' }, { id: 'related', name: 'Related' }] };
     const response = () => ({ data: [fullRow()], error: null });
     const flagged = setup({ role, response });
@@ -93,7 +101,15 @@ for (const role of ['admin', 'editor']) {
     assert.equal(flagged.reads.length, reads); assert.equal(flagged.confirmations.length, 0);
   });
 
-  test(`${role}: unavailable Primary placement is not substituted; replacement Cancel retains complete browsing context`, async () => {
+  test(role === 'editor' ? `editor: missing placements cannot trigger an official lookup` : `${role}: unavailable Primary placement is not substituted; replacement Cancel retains complete browsing context`, async () => {
+    if (role === 'editor') {
+      const h = setup({ role });
+      h.render().setQuestionConceptsByTopicId({});
+      assert.equal(action(h), undefined);
+      assert.equal(h.render().activeCreatorTab, 'flagged');
+      assert.deepEqual(h.reads, []);
+      return;
+    }
     let accept = false;
     const h = setup({ role, confirm: () => accept, response: () => ({ data: [fullRow({ id: 'q2' })], error: null }) });
     dirty(h); const before = browseSnapshot(h);
@@ -109,7 +125,16 @@ for (const role of ['admin', 'editor']) {
 }
 
 for (const role of ['admin', 'editor']) {
-  test(`${role}: Flagged resolves the exact complete official record through the existing Library reader and Search handoff`, async () => {
+  test(role === 'editor' ? `editor: Flagged is owner-scoped with neither official handoff` : `${role}: Flagged resolves the exact complete official record through the existing Library reader and Search handoff`, async () => {
+    if (role === 'editor') {
+      const h = setup({ role });
+      const { props } = nodes(expandChrome(render(h).tree)).find(n => n.type?.name === 'StudyCreatorFlaggedBrowser');
+      assert.equal(props.learnerPresentation, true);
+      assert.equal(props.ownerId, 'owner');
+      assert.equal(props.officialConceptEditor, undefined);
+      assert.equal(props.officialQuestionEditor, undefined);
+      return;
+    }
     const complete = fullRow();
     const h = setup({ role, response(name, payload) {
       assert.equal(name, 'get_creator_questions_with_media');
@@ -133,7 +158,16 @@ for (const role of ['admin', 'editor']) {
     assert.equal(h.calls.length, 0); assert.equal(h.reads.filter(r => r.rpc === 'get_creator_questions_with_media').length, 1);
   });
 
-  test(`${role}: same Question returns to its dirty visual/media draft without reading, prompting, resetting or writing`, async () => {
+  test(role === 'editor' ? `editor: Flagged round-trip cannot start a media edit` : `${role}: same Question returns to its dirty visual/media draft without reading, prompting, resetting or writing`, async () => {
+    if (role === 'editor') {
+      const h = setup({ role });
+      const before = snapshot(h);
+      assert.equal(action(h), undefined);
+      h.render().setActiveCreatorTab('questions');
+      assert.equal(h.render().creatorAuthority.canSaveQuestion, false);
+      assert.deepEqual(snapshot(h), before);
+      return;
+    }
     const images = passiveQuestionImages(); let resets = 0; images.reset = () => resets++;
     const h = setup({ role, questionImages: images, confirm: () => false }); dirty(h);
     Object.assign(images, { items: [{ placementId: 'draft-front', surface: 'front', altText: 'Draft image' }], dirty: true, guardActive: true });
@@ -146,7 +180,16 @@ for (const role of ['admin', 'editor']) {
     assert.equal(h.confirmations.length, 0); assert.equal(h.calls.length, 0);
   });
 
-  test(`${role}: different Question uses one existing discard decision; Cancel retains Flagged and Confirm replaces exactly once`, async () => {
+  test(role === 'editor' ? `editor: no discard or replacement through retired Flagged controls` : `${role}: different Question uses one existing discard decision; Cancel retains Flagged and Confirm replaces exactly once`, async () => {
+    if (role === 'editor') {
+      const h = setup({ role, confirm: () => assert.fail('Unexpected discard') });
+      h.render().setQuestionPrompt('Keep');
+      const before = snapshot(h);
+      assert.equal(action(h), undefined);
+      assert.deepEqual(snapshot(h), before);
+      assert.deepEqual(h.confirmations, []);
+      return;
+    }
     let accept = false;
     const h = setup({ role, confirm: () => accept, response: () => ({ data: [fullRow({ id: 'q2' })], error: null }) });
     const before = dirty(h);
@@ -158,7 +201,20 @@ for (const role of ['admin', 'editor']) {
     assert.equal(render(h).isQuestionDirty, false); assert.equal(h.confirmations.length, 2); assert.equal(h.calls.length, 0);
   });
 
-  test(`${role}: Flagged retains a text-only Question in existing shell and unload guards`, () => {
+  test(role === 'editor' ? `editor: read-only Flagged keeps the owned standalone Card guard` : `${role}: Flagged retains a text-only Question in existing shell and unload guards`, () => {
+    if (role === 'editor') {
+      const h = setup({ role, confirm: () => false });
+      assert.equal(action(h), undefined);
+      h.render().setStandaloneCards([{ id: 'old', owner_id: 'owner', concept_id: null, question: 'Front', answer: 'Back', library_node_id: 'topic', library_id: 'library', personal_topic_id: null }]);
+      h.render().selectExistingQuestion({ source: 'personal', id: 'old', conceptId: null });
+      const e = h.render();
+      assert.equal(e.standaloneRequest.card.id, 'old');
+      e.standaloneEditorRef.current = { dirty: true, busy: false };
+      h.render();
+      assert.equal(h.runShellGuard(), false);
+      assert.deepEqual(h.confirmations, ['Discard unsaved Card changes?']);
+      return;
+    }
     const h = setup({ role, confirm: () => false }); const before = dirty(h);
     assert.equal(render(h).isDirty, true); assert.equal(h.runShellGuard(), false);
     assert.deepEqual(h.confirmations, ['You have unsaved changes. Leave without saving?']);
@@ -166,7 +222,14 @@ for (const role of ['admin', 'editor']) {
     assert.deepEqual(snapshot(h), before); assert.equal(h.calls.length, 0);
   });
 
-  test(`${role}: existing format-aware save uses loaded identity, revision and fields, without any flag write`, async () => {
+  test(role === 'editor' ? `editor: Flagged cannot dispatch format-aware saves or flag mutations` : `${role}: existing format-aware save uses loaded identity, revision and fields, without any flag write`, async () => {
+    if (role === 'editor') {
+      const h = setup({ role, response: () => assert.fail('Unexpected official write') });
+      assert.equal(action(h), undefined);
+      assert.equal(h.render().creatorAuthority.canSaveQuestion, false);
+      assert.deepEqual(h.calls, []);
+      return;
+    }
     const complete = fullRow({ question_media_hint: null });
     const h = setup({ role, response(name) { if (name === 'get_creator_questions_with_media') return { data: [complete], error: null }; } });
     await action(h).open('q1', 'primary'); render(h).setQuestionAnswer('Updated answer');

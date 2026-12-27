@@ -1,3 +1,4 @@
+import * as topicGraph from '../../lib/topic-placement-graph.ts';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import vm from 'node:vm';
@@ -27,7 +28,10 @@ export function articleEditor({ records = [], response } = {}) {
       const query = { select(columns) { read.columns = columns; return query; }, eq(key, value) { read.filters.push([key, value]); return query; }, order() { return query; }, then(resolve) { return Promise.resolve({ data: records, error: null }).then(resolve); } }; return query;
     },
   };
-  const modules = { react: hooks, 'react/jsx-runtime': { jsx: (type, props) => ({ type, props }), jsxs: (type, props) => ({ type, props }) },
+  const modules = {
+    '@/lib/topic-placement-graph': topicGraph,
+    '@/components/TopicLocationDialog': { TopicLocationDialog() {} },
+    react: hooks, 'react/jsx-runtime': { jsx: (type, props) => ({ type, props }), jsxs: (type, props) => ({ type, props }) },
     'next/link': { __esModule: true, default: 'a' }, 'next/navigation': { useRouter: () => ({ push: path => routes.push(path), refresh: () => routes.push('refresh') }) },
     '@/components/MarkdownContent': questionMarkdown, '@/lib/supabase': { supabase: db }, '@/lib/tag-catalog-invalidation': { broadcastTagCatalogUsageInvalidation() {} } };
   const marker = '  return (\n    <div className="panel">'; assert.equal(source.split(marker).length, 2);

@@ -30,9 +30,9 @@ test('canonical Creator Studio exposes exactly Content, Questions, Tags, Flagged
 test('Creator Studio reuses Flagged with the current owner-scoped personal state', () => {
   assert.match(
     chrome,
-    /import \{ StudyCreatorFlaggedBrowser, type FlaggedQuestionEditor \} from '@\/components\/StudyCreatorFlaggedBrowser'/
+    /import \{ StudyCreatorFlaggedBrowser, type FlaggedQuestionEditor, type FlaggedConceptEditor \} from '@\/components\/StudyCreatorFlaggedBrowser'/
   );
-  assert.match(chrome, /<StudyCreatorFlaggedBrowser material=\{material\} ownerId=\{ownerId\} neutralPresentation officialQuestionEditor=\{officialQuestionEditor\} navyPresentationClassName=\{styles\.flaggedDesign\} \/>/);
+  assert.match(chrome, /<StudyCreatorFlaggedBrowser material=\{material\} ownerId=\{ownerId\} neutralPresentation officialQuestionEditor=\{officialQuestionEditor\} officialConceptEditor=\{officialConceptEditor\} navyPresentationClassName=\{styles\.flaggedDesign\} \/>/);
   assert.match(chrome, /if \(learnerPresentation\) return <StudyCreatorFlaggedBrowser material=\{material\} ownerId=\{ownerId\} neutralPresentation learnerPresentation \/>/);
   assert.match(creator, /activeCreatorTab === 'flagged'/);
   assert.match(creator, /<CreatorStudioFlaggedTab/);

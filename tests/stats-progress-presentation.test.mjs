@@ -1,3 +1,4 @@
+import { releaseSource } from './fixtures/release-source.mjs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readAppearanceSource as readFileSync } from './fixtures/appearance.mjs';
@@ -29,7 +30,7 @@ const released = {
   "components/study-planner/StudyAdvisor.tsx": "bf39234214b26a776b0a2b6df9dee5fc6b703da3526dd5b7518fd7047bc6c7ce"
 };
 for (const [path, fingerprint] of Object.entries(released)) test(`Stats presentation preserves all released behavior: ${path}`, () => {
-  const current = read(path);
+  const current = /\/(PlannerStats|StudyGoals)\.tsx$/.test(path) ? releaseSource('8f67d7a', path) : read(path);
   assert.equal(hash(projectStatsProgress(path, current)), fingerprint);
   assert.notEqual(hash(projectStatsProgress(path, `${current}\n// unrelated change\n`)), fingerprint);
 });

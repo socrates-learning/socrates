@@ -23,7 +23,16 @@ function syntax(path, predicate) { const code = read(path); const ast = ts.creat
 function renderExpression(expression, values) { const { View } = load(`export function View(p){const {${Object.keys(values).join(',')}}=p;return (${expression});}`, { 'react/jsx-runtime': jsx }, { ...markdown }); return renderToStaticMarkup(React.createElement(View, values)); }
 function assertLiteral(html) { assert.match(html, /## Heading/); assert.match(html, /\*\*bold\*\*/); assert.match(html, /\[safe link\]\(https:\/\/example.test\)/); assert.match(html, /&lt;img src=x onerror=alert\(1\)&gt;/); assert.doesNotMatch(html, /<a\b|<img\b|<script\b|<strong>bold|<h\d>Heading/); }
 for (const role of ['admin', 'editor'])
-    test(`${role} official editors keep source and result labels use inert summaries`, () => {
+    test(role === 'editor' ? `editor: no official visual editor or draft authoring` : `${role} official editors keep source and result labels use inert summaries`, () => {
+      if (role === 'editor') {
+        const h = editor({ role });
+        h.render().setActiveCreatorTab('questions');
+        h.render().selectExistingQuestion(question({ prompt: literal, answer: literal }));
+        assert.ok(!nodes(h.render().tree).some(n => n.type?.name === 'QuestionMarkdownField'));
+        assert.equal(h.render().creatorAuthority.canReadUnpublished, false);
+        assert.deepEqual(h.calls, []);
+        return;
+      }
         const h = editor({ role });
         let e = h.render();
         e.setActiveCreatorTab('questions');

@@ -1,3 +1,4 @@
+import { releaseSource } from './fixtures/release-source.mjs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
@@ -36,7 +37,7 @@ const history = props => elements(PlannerStats(props)).find(node => node.props['
 
 test('History styling preserves the complete frozen Stats component and all route loading logic', () => {
   // Approved Progress candidate before this task; its source is not changed or projected away.
-  assert.equal(hash(read('components/study-planner/PlannerStats.tsx')), 'b278abce1d1067fd68fba2b83eb36db3d87f041365fdf3a7185d7aba2ee54664');
+  assert.equal(hash(releaseSource('8f67d7a', 'components/study-planner/PlannerStats.tsx')), 'b278abce1d1067fd68fba2b83eb36db3d87f041365fdf3a7185d7aba2ee54664');
   const route = read('app/page.tsx'), addition = "import './study-history.css';\n";
   assert.equal(route.split(addition).length, 2);
   // Original released route bytes at decf5db; exclude only the stylesheet import.

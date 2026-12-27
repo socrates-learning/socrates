@@ -1,3 +1,4 @@
+import { workspaceDependencies, adminCapabilities } from './fixtures/creator-workspace-dependencies.mjs';
 import * as topicGraphModule from '../lib/topic-placement-graph.ts';
 import { formatSaveResponse } from './fixtures/creator-role-workspaces.mjs';
 import { questionImageBoundary } from './fixtures/question-media-authoring.mjs';
@@ -82,6 +83,7 @@ function editor({ editing = false, response, references = [] } = {}) {
     },
   };
   const modules = {
+    ...workspaceDependencies,
     react: hooks,
     'react/jsx-runtime': { jsx: (type, props) => ({ type, props }), jsxs: (type, props) => ({ type, props }) },
     'next/navigation': { useRouter: () => ({ push: path => routes.push(path), replace: path => routes.push(path), refresh: () => routes.push('refresh') }) },
@@ -125,7 +127,12 @@ function editor({ editing = false, response, references = [] } = {}) {
     '@/lib/creator-studio-runtime': {
       createOfficialConceptEditorState: (id, libraryId) => id ? { mode: 'official-concept', identity: { id }, libraryId } : { mode: 'new-official-concept', libraryId },
       createOfficialQuestionEditorState: (id, libraryId) => id ? { mode: 'official-question', identity: { id }, libraryId } : { mode: 'new-official-question', libraryId },
-      createOfficialCreatorPresentationAuthority: capabilities => ({ canSaveQuestion: capabilities.official.saveQuestion }),
+      createOfficialCreatorPresentationAuthority: capabilities => ({
+        canSaveQuestion: capabilities.official.saveQuestion,
+        canSaveConcept: capabilities.official.saveConcept,
+        canReadUnpublished: capabilities.official.readUnpublished,
+        canManageTestingAngleVocabulary: capabilities.official.manageTestingAngleVocabulary,
+      }),
       createOfficialConceptIdentity: id => ({ id }),
       createOfficialQuestionIdentity: id => ({ id }),
       createOfficialTopicIdentity: id => ({ id }),
@@ -157,22 +164,7 @@ function editor({ editing = false, response, references = [] } = {}) {
   vm.runInNewContext(compiled, context);
   const props = {
     activeLibraryId: 'library',
-    creatorCapabilities: {
-      subject: { userId: 'owner', role: 'editor' },
-      library: { activeLibraryId: 'library', canAccessActiveLibrary: true, canManageActiveLibrary: true },
-      official: {
-        browsePublished: true, readUnpublished: true, saveConcept: true, saveQuestion: true,
-        publishContent: true, manageTopicTree: true, manageTags: true,
-        managePrerequisites: true, manageFormalSources: true,
-        manageLibraries: true, manageArticles: true,
-      },
-      personal: {
-        createTopic: true, createConcept: true, createCard: true,
-        editOwnContent: true, deleteOwnContent: true,
-        createOfficialContextOverlay: true, managePersonalDecks: true, manageFlags: true,
-      },
-      administration: { manageUsersAndRoles: false, manageLibraryMemberships: false },
-    },
+    creatorCapabilities: adminCapabilities(),
     initialTopics: [{ id: 'topic', name: 'Topic', children: [] }],
     initialConcept: { id: editing ? 'existing-concept' : null, name: '', bodyMarkdown: '', placementIds: ['topic'] },
     initialReferences: references,

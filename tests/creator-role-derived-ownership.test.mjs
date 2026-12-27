@@ -218,7 +218,7 @@ for (const role of ['learner', 'admin', 'editor']) {
     }
   });
   for (const button of ['openAddDialog', 'openPersonalTopicDialog']) {
-    test(`${role}: ${button} preserves authorized ${destination} Topic creation`, async () => {
+    test(`${role}: ${button} enforces Topic creation permissions`, async () => {
       const h = editor({ role }); let e = h.render();
       e[button](); e = h.render();
       // Migration 133 already made official Topic management Admin-only.
@@ -235,7 +235,7 @@ for (const role of ['learner', 'admin', 'editor']) {
       if (destination === 'personal') assert.equal(h.calls[0].payload.p_official_library_node_id, 'topic');
     });
   }
-  test(`${role}: New Concept after personal editing saves to ${destination}`, async () => {
+  test(`${role}: New Concept after personal editing enforces creation permissions`, async () => {
     const h = editor({ role }); let e = h.render();
     e.openPersonalConcept('mine-concept'); e = h.render();
     assert.equal(e.conceptEditorState.identity.key, 'personal:concept:mine-concept');
@@ -249,15 +249,14 @@ for (const role of ['learner', 'admin', 'editor']) {
       e.selectedTopicIds.add('topic');
     }
     e.setConceptName('New concept'); e.setConcept('New content');
-    if (role === 'editor') {
+    if (role !== 'admin') {
       await assert.rejects(h.render().saveCurrentConcept(), /not permitted/);
       assert.equal(h.calls.length, 0); return;
     }
     await h.render().saveCurrentConcept();
-    assert.equal(h.calls[0].name || h.calls[0].table,
-      destination === 'personal' ? 'personal_concepts' : 'save_concept_with_format');
+    assert.equal(h.calls[0].name, 'save_concept_with_format');
   });
-  test(`${role}: New Question/Card after personal editing saves to ${destination}`, async () => {
+  test(`${role}: New Question/Card after personal editing enforces creation permissions`, async () => {
     const h = editor({ role, editing: true }); let e = h.render();
     e.selectExistingQuestion({ source: 'personal', id: 'mine-card', conceptId: 'mine-concept' });
     e = h.render(); assert.equal(e.questionEditorState.identity.key, 'personal:card:mine-card');
@@ -270,14 +269,17 @@ for (const role of ['learner', 'admin', 'editor']) {
       e = h.render();
     }
     e.setQuestionPrompt('New question'); e.setQuestionAnswer('New answer');
+    if (role === 'learner') {
+      await assert.rejects(h.render().saveCurrentQuestion(), /Personal Card creation is not permitted/);
+      assert.equal(h.calls.length, 0); return;
+    }
     if (role === 'editor') {
       await h.render().saveCurrentQuestion();
       assert.match(h.render().questionStatus.message, /Choose a topic and concept/);
       assert.equal(h.calls.length, 0); return;
     }
     await h.render().saveCurrentQuestion();
-    assert.equal(h.calls[0].name || h.calls[0].table,
-      destination === 'personal' ? 'personal_cards' : 'save_question_with_format');
+    assert.equal(h.calls[0].name, 'save_question_with_format');
   });
   test(`${role}: existing personal Concept/Card updates preserve identity and owner`, async () => {
     const h = editor({ role }); let e = h.render();

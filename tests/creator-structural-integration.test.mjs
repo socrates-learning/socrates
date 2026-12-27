@@ -1,3 +1,4 @@
+import { workspaceDependencies } from './fixtures/creator-workspace-dependencies.mjs';
 import * as topicGraphModule from '../lib/topic-placement-graph.ts';
 import { formatSaveResponse } from './fixtures/creator-role-workspaces.mjs';
 import { questionImageBoundary } from './fixtures/question-media-authoring.mjs';
@@ -111,6 +112,7 @@ function editor({ role = 'learner', editing = false, response, references = [], 
       return formatSaveResponse(name, payload);
   }
   const modules = {
+    ...workspaceDependencies,
     react: hooks,
     'react/jsx-runtime': { jsx: (type, props) => ({ type, props }), jsxs: (type, props) => ({ type, props }) },
     'next/navigation': { useRouter: () => ({ push: path => routes.push(path), replace: path => routes.push(path), refresh: () => routes.push('refresh') }) },

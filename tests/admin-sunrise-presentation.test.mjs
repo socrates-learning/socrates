@@ -1,3 +1,4 @@
+import { projectAdminWebsiteNavigation } from './fixtures/admin-website-navigation.mjs';
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { readFileSync } from 'node:fs';
@@ -186,7 +187,7 @@ test('Admin presentation can be removed exactly, preserving Creator and all navi
     ['components/application-shell/SocratesShell.tsx', '49baf2e144462c00d096ce10538ba6abcb9428fb2812be3daff2c64675992248'],
     ['components/application-shell/SocratesShell.module.css', 'e57af6002cac10ae57f8d3c67f9da44461e1894608e1483f079d52e5719485cf'],
   ]) {
-    const source = read(path);
+    const source = path.endsWith('SocratesShell.tsx') ? projectAdminWebsiteNavigation(read(path)) : read(path);
     assert.equal(hash(projectAdminPresentation(path, source)), expected);
     if (path.endsWith('.tsx')) assert.notEqual(hash(projectAdminPresentation(path, source.replace('Learn anything.', 'Changed'))), expected);
   }

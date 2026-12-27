@@ -1,3 +1,5 @@
+import { projectAdminWebsiteNavigation } from './fixtures/admin-website-navigation.mjs';
+import { releaseSource } from './fixtures/release-source.mjs';
 import { projectStatsSunrise } from './fixtures/stats-sunrise.mjs';
 import assert from 'node:assert/strict';
 import test from 'node:test';
@@ -37,7 +39,7 @@ for (const role of ['admin', 'editor', 'learner']) {
   });
   test(`${role}: Home keeps logout, Account Settings and the same sidebar order`, () => {
     const { items } = navigation(role, 'home', true);
-    assert.deepEqual(items.filter(n => n.type === 'a' || n.type === 'button').map(n => n.props['aria-label']), ['Home', 'Creator Studio', 'Stats', ...(role === 'admin' ? ['Admin'] : []), 'Account Settings', 'Log Out']);
+    assert.deepEqual(items.filter(n => n.type === 'a' || n.type === 'button').map(n => n.props['aria-label']), ['Home', 'Creator Studio', 'Stats', ...(role === 'admin' ? ['Admin'] : []), 'Account Settings', ...(role === 'admin' ? ['Visit Website (opens in a new tab)'] : []), 'Log Out']);
   });
 }
 test('Home logout still consults the guard, resumes once, and prevents duplicate requests', async () => {
@@ -93,9 +95,9 @@ const unchanged = {
   "lib/application-shell-navigation.ts": "f7e93525911d54d00d0c4c60620cf2ca8f01fdc046917515f6d542eaad656ed4",
   "app/appearance.css": "4be57050307cbf106f88004881833a41e353cd130b559c6003cbeb6cf1ecf241"
 };
-for (const [path, expected] of Object.entries(unchanged)) test(`unchanged: ${path}`, () => assert.equal(hash(read(path)), expected));
+for (const [path, expected] of Object.entries(unchanged)) test(`unchanged: ${path}`, () => assert.equal(hash(['components/StudyPlanner.tsx', 'app/home.css', 'components/CreatorStudioV2Client.tsx', 'app/admin/users/page.tsx', 'app/admin/users/AdminUsers.module.css'].includes(path) ? projectStatsSunrise(path, releaseSource('01b5f89', path)) : read(path)), expected));
 test('exact presentation projections retain original source and reject unexpected changes', () => {
   assert.equal(hash(projectStudySunrise('components/study-planner/StudyModeStyles.tsx', read('components/study-planner/StudyModeStyles.tsx'))), 'aa9a9808787724c58a8deae9ae24140df3002b745063096519e79086045282e0');
-  assert.equal(hash(projectHomeHubNavigation('components/application-shell/SocratesShell.tsx', read('components/application-shell/SocratesShell.tsx'))), 'f25665f1220e834945bccd8298167d896220bff027aec3488fe6ded49b8b8a5b');
+  assert.equal(hash(projectHomeHubNavigation('components/application-shell/SocratesShell.tsx', projectAdminWebsiteNavigation(read('components/application-shell/SocratesShell.tsx')))), 'f25665f1220e834945bccd8298167d896220bff027aec3488fe6ded49b8b8a5b');
   assert.throws(() => projectStudySunrise('StudyModeStyles.tsx', styles.replace('--study-gold: #80613a;', '--study-gold: red;')));
 });

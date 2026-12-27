@@ -14,7 +14,14 @@ function select(h, tab) { nodes(h.render().tree).find(n => n.type?.name === 'Cre
 function snapshot(e) { return plain({ id: e.questionId, prompt: e.questionPrompt, answer: e.questionAnswer, primary: e.primaryQuestionConceptId, related: e.questionRelatedConceptIds, angle: e.questionTestingAngle, additional: e.questionAdditionalTestingAngles, tags: e.questionTags, dirty: e.isQuestionDirty, frontState: e.questionMarkdownState, backState: e.answerMarkdownState }); }
 
 for (const role of ['admin', 'editor']) {
-  test(`${role}: independent real fields, mode-only cleanliness, formatting dirty and Search/same-result preservation`, () => {
+  test(role === 'editor' ? `editor: no official markdown fields for loaded Questions` : `${role}: independent real fields, mode-only cleanliness, formatting dirty and Search/same-result preservation`, () => {
+    if (role === 'editor') {
+      const h = setup({ role });
+      h.render().selectExistingQuestion(question());
+      assert.equal(fields(h).length, 0);
+      assert.equal(h.render().creatorAuthority.canSaveQuestion, false);
+      return;
+    }
     const h = setup({ role, confirm: () => false }); h.render().selectExistingQuestion(question());
     assert.equal(fields(h).length, 2);
     fields(h)[0].props.onStateChange(state);
@@ -34,7 +41,15 @@ for (const role of ['admin', 'editor']) {
     assert.equal(h.confirmations.length, confirmations + 1); assert.deepEqual(snapshot(h.render()), before);
     assert.equal(h.calls.length, 0, 'Formatting, mode and harmless navigation perform no writes');
   });
-  test(`${role}: new save preserves exact source, resets presentation, preserves approved context and explicit New defaults`, async () => {
+  test(role === 'editor' ? `editor: new Question cannot dispatch a markdown save` : `${role}: new save preserves exact source, resets presentation, preserves approved context and explicit New defaults`, async () => {
+    if (role === 'editor') {
+      const h = setup({ role });
+      h.render().startNewQuestion();
+      assert.equal(fields(h).length, 0);
+      assert.equal(h.props.creatorCapabilities.personal.createCard, false);
+      assert.deepEqual(h.calls, []);
+      return;
+    }
     const h = setup({ role }); h.render().selectQuestionConcept('primary', 'topic');
     fields(h)[0].props.onChange('  ' + front + '  ', 'visual_markdown_v1'); fields(h)[1].props.onChange('\n' + back + '\n', 'visual_markdown_v1');
     fields(h).forEach(field => field.props.onStateChange(state));

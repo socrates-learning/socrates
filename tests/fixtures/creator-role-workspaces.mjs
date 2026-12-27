@@ -15,6 +15,7 @@ import * as standaloneCards from '../../lib/standalone-custom-cards.ts';
 import * as topicPositioning from '../../lib/creator-topic-positioning.ts';
 import * as personalStructure from '../../lib/creator-personal-structure.ts';
 import assert from 'node:assert/strict';
+import { releaseSource } from './release-source.mjs';
 import { readAppearanceSource as readFileSync } from './appearance.mjs';
 import vm from 'node:vm';
 import ts from 'typescript';
@@ -288,7 +289,13 @@ const learnerDisclosureProjectedCompiled = ts.transpileModule(projectContentDisc
   compilerOptions: { module: ts.ModuleKind.CommonJS, jsx: ts.JsxEmit.ReactJSX },
 }).outputText;
 
-export function editor({ projectOfficialTextEditor = false, projectTagBrowse = false, projectConceptDisclosure = false, readResponse, role = 'admin', editing = false, response, references = [], cards = true, placed = false, neutralFixture = false, confirm = () => true, prompt = () => null, vocabulary = testingAngleVocabulary } = {}) {
+function frozenCapabilities(input) {
+  const context = { exports: {} };
+  const original = releaseSource('01b5f89', 'lib/creator-capabilities.ts');
+  vm.runInNewContext(ts.transpileModule(original, { compilerOptions: { module: ts.ModuleKind.CommonJS } }).outputText, context);
+  return context.exports.deriveCreatorCapabilities(input);
+}
+export function editor({ frozenRender = false, projectOfficialTextEditor = false, projectTagBrowse = false, projectConceptDisclosure = false, readResponse, role = 'admin', editing = false, response, references = [], cards = true, placed = false, neutralFixture = false, confirm = () => true, prompt = () => null, vocabulary = testingAngleVocabulary } = {}) {
   const slots = [];
   let unloadEffect;
   const listeners = new Map();
@@ -412,7 +419,7 @@ export function editor({ projectOfficialTextEditor = false, projectTagBrowse = f
   vm.runInNewContext(projectConceptDisclosure ? (role === 'learner' ? learnerDisclosureProjectedCompiled : disclosureProjectedCompiled) : projectTagBrowse ? tagProjectedCompiled : projectOfficialTextEditor ? projectedCompiled : compiled, context);
   const props = {
     activeLibraryId: 'library',
-    creatorCapabilities: deriveCreatorCapabilities({ role, userId: 'owner', library: {
+    creatorCapabilities: (frozenRender ? frozenCapabilities : deriveCreatorCapabilities)({ role, userId: 'owner', library: {
       activeLibraryId: 'library', canAccessActiveLibrary: true, canManageActiveLibrary: role !== 'learner',
     } }),
     initialTopics: [{ id: 'topic', name: 'Topic', children: [] }],
@@ -638,4 +645,17 @@ export async function mountVisualField(initial = {}) {
     async input(element, value) { await act(() => { const setter = Object.getOwnPropertyDescriptor(element.tagName === 'TEXTAREA' ? dom.window.HTMLTextAreaElement.prototype : dom.window.HTMLInputElement.prototype, 'value').set; setter.call(element, value); element.dispatchEvent(new dom.window.Event('input', { bubbles: true })); }); },
     async close() { await act(() => root.unmount()); dom.window.close(); for (const [key, descriptor] of saved) { if (descriptor) Object.defineProperty(globalThis, key, descriptor); else delete globalThis[key]; } },
   };
+}
+
+// Admin and Editor can reopen an owned standalone Card but cannot create one.
+export function openOwnedCard(h) {
+  const e = h.render();
+  assert.ok(!nodes(e.tree).some(n => n.type === 'button' && text(n) === 'Add Custom Card'));
+  e.setStandaloneCards([{ id: 'historical', owner_id: 'owner', concept_id: null,
+    question: 'Front', answer: 'Back', library_node_id: 'topic', library_id: 'library',
+    personal_topic_id: null, created_at: '2026-01-01', updated_at: '2026-01-01' }]);
+  h.render().selectExistingQuestion({ source: 'personal', id: 'historical', conceptId: null });
+  const request = h.render().standaloneRequest;
+  assert.equal(request.card.id, 'historical');
+  assert.equal(request.card.owner_id, 'owner');
 }

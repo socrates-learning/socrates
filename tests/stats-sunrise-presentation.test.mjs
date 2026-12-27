@@ -1,3 +1,5 @@
+import { projectAdminWebsiteNavigation } from './fixtures/admin-website-navigation.mjs';
+import { releaseSource } from './fixtures/release-source.mjs';
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { readFileSync } from 'node:fs';
@@ -12,7 +14,8 @@ const prior = {
   "components/study-planner/StatsProgress.module.css": "5a25fad7240240cd8e200fa0e1b1b0fd7b4ba2839befd7dad02ce1f3c99be876"
 };
 for (const [path, expected] of Object.entries(prior)) test(`Stats visual update retains the previous complete source: ${path}`, () => {
-  assert.equal(hash(projectStatsSunrise(path, read(path))), expected);
+  const frozen = path.endsWith('SocratesShell.tsx') ? projectAdminWebsiteNavigation(read(path)) : path.endsWith('StudyPlanner.tsx') ? releaseSource('01b5f89', path) : read(path);
+  assert.equal(hash(projectStatsSunrise(path, frozen)), expected);
   if (path.endsWith('StatsProgress.module.css')) assert.throws(() => projectStatsSunrise(path, read(path) + '\n/* unexpected */\n'));
   else assert.notEqual(hash(projectStatsSunrise(path, read(path) + '\n// unexpected change\n')), expected);
 });

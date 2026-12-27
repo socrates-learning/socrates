@@ -1,13 +1,23 @@
+import { editor as currentEditor } from './fixtures/creator-question-workflow.mjs';
 import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import test from 'node:test';
-import { editor, nodes, text, button, expandChrome, conceptVisualExpression, currentTabLabels, releasedStaffRenderHashes, contentDisclosureExpressions } from './fixtures/creator-role-workspaces.mjs';
+import { openOwnedCard, editor, nodes, text, button, expandChrome, conceptVisualExpression, currentTabLabels, releasedStaffRenderHashes, contentDisclosureExpressions } from './fixtures/creator-role-workspaces.mjs';
 
 // Freeze current staff presentation and callback wiring before the learner split.
 // These are render/handler tests; browser layout and database enforcement are separate gates.
 for (const role of ['admin', 'editor']) {
-  test(`${role}: starts in Content with all four sections and writable Concept workspace`, () => {
+  test(role === 'editor' ? `editor: official Concept workspace is read-only` : `${role}: starts in Content with all four sections and writable Concept workspace`, () => {
+    if (role === 'editor') {
+      const h = editor({ role, placed: true });
+      const e = h.render();
+      assert.equal(e.creatorAuthority.canSaveConcept, false);
+      assert.equal(e.isCurrentContentReadOnly, true);
+      assert.equal(nodes(e.tree).find(n => n.props?.['aria-label'] === 'Concept or explanation').props.readOnly, true);
+      assert.deepEqual(h.calls, []);
+      return;
+    }
     const h = editor({ role, placed: true }); const e = h.render();
     const tree = expandChrome(e.tree);
     assert.equal(e.activeCreatorTab, 'content');
@@ -23,7 +33,16 @@ for (const role of ['admin', 'editor']) {
     assert.equal(h.calls.length, 0); assert.equal(h.reads.length, 0); assert.deepEqual(h.routes, []);
   });
 
-  test(`${role}: Questions retains official authoring and classification; Library search lives in Search`, () => {
+  test(role === 'editor' ? `editor: official Questions are read-only` : `${role}: Questions retains official authoring and classification; Library search lives in Search`, () => {
+    if (role === 'editor') {
+      const h = editor({ role, placed: true });
+      h.render().setActiveCreatorTab('questions');
+      const e = h.render();
+      assert.equal(e.creatorAuthority.canSaveQuestion, false);
+      assert.equal(e.isCurrentQuestionReadOnly, true);
+      assert.deepEqual(h.calls, []);
+      return;
+    }
     const h = editor({ role, placed: true });
     button(h.render().tree, 'Questions').props.onClick();
     const e = h.render(); const tree = expandChrome(e.tree);
@@ -57,15 +76,15 @@ for (const role of ['admin', 'editor']) {
     assert.ok(flagged.props.material.cards.some(c => c.id === 'mine-card'));
   });
 
-  test(`${role}: Add Custom Card keeps the tree and restores the existing Concept draft`, () => {
+  test(`${role}: owned Card editing keeps the tree and restores the existing Concept draft`, () => {
     const h = editor({ role, placed: true }); let e = h.render();
     e.setConcept('Preserved draft'); e = h.render();
-    button(e.tree, 'Add Custom Card').props.onClick(); e = h.render();
+    openOwnedCard(h); e = h.render();
     assert.equal(e.activeCreatorTab, 'content');
     assert.equal(e.creationDestination, 'official');
     assert.ok(nodes(e.tree).some(n => n.props?.['aria-label'] === 'Topic Tree'));
     const card = nodes(e.tree).find(n => n.type?.name === 'StandaloneCustomCardWorkspace');
-    assert.ok(card); assert.equal(card.props.ownerId, 'owner'); assert.equal(card.props.canCreate, true);
+    assert.ok(card); assert.equal(card.props.ownerId, 'owner'); assert.equal(card.props.canCreate, false);
     assert.equal(card.props.request.attachment.topicId, 'topic');
     assert.equal(nodes(e.tree).filter(n => n.props?.['aria-label'] === 'Concept or explanation').length, 0);
     card.props.onRequest(null); e = h.render();
@@ -73,7 +92,14 @@ for (const role of ['admin', 'editor']) {
     assert.deepEqual(h.routes, []); assert.equal(h.calls.length, 0);
   });
 
-  test(`${role}: Organizer and Back dispatch once; dirty navigation can be cancelled`, () => {
+  test(role === 'editor' ? `editor: no Library Organizer entry on the current route` : `${role}: Organizer and Back dispatch once; dirty navigation can be cancelled`, () => {
+    if (role === 'editor') {
+      const h = currentEditor({ role, placed: true });
+      const tree = expandChrome(h.render().tree);
+      assert.ok(!nodes(tree).some(n => n.type === 'button' && text(n) === 'Library Organizer'));
+      assert.deepEqual(h.routes, []);
+      return;
+    }
     const h = editor({ role, placed: true, confirm: () => false });
     button(h.render().tree, 'Library Organizer').props.onClick();
     assert.deepEqual(h.routes, ['/creator/libraries']);
@@ -88,7 +114,7 @@ for (const role of ['admin', 'editor']) {
   test(`${role}: Card busy/discard guards preserve workspace until explicit confirmation`, () => {
     let approve = false;
     const h = editor({ role, placed: true, confirm: () => approve });
-    button(h.render().tree, 'Add Custom Card').props.onClick(); let e = h.render();
+    openOwnedCard(h); let e = h.render();
     e.standaloneEditorRef.current.busy = true;
     assert.equal(e.closeStandaloneEditor(), false); assert.equal(h.confirmations.length, 0);
     e.standaloneEditorRef.current.busy = false; e.standaloneEditorRef.current.dirty = true;
@@ -99,7 +125,15 @@ for (const role of ['admin', 'editor']) {
     assert.equal(h.render().activeCreatorTab, 'questions'); assert.equal(h.render().standaloneRequest, null);
   });
 
-  test(`${role}: Topic dialog closes and returns focus once; drag/reorder remains wired`, () => {
+  test(role === 'editor' ? `editor: Topic creation dialog and management are denied` : `${role}: Topic dialog closes and returns focus once; drag/reorder remains wired`, () => {
+    if (role === 'editor') {
+      const h = currentEditor({ role, placed: true });
+      h.render().openAddDialog();
+      assert.equal(h.render().dialogMode, null);
+      assert.equal(h.render().creatorAuthority.canManageTopicTree, false);
+      assert.deepEqual(h.calls, []);
+      return;
+    }
     const h = editor({ role, placed: true }); let e = h.render();
     e.openAddDialog(); e = h.render(); assert.equal(e.dialogMode, 'add');
     e.closeTopicDialog(); assert.equal(h.render().dialogMode, null); assert.equal(h.focusTarget.count, 1);
@@ -112,7 +146,7 @@ for (const role of ['admin', 'editor']) {
 
 test('keyboard/pointer Topic positioning keeps its active accessibility and cancel/focus contract', () => {
   const source = readFileSync(new URL('../components/CreatorTopicTreeInteraction.tsx', import.meta.url), 'utf8');
-  for (const pattern of [/aria-label="Move or reorder Topic"/, /aria-label=\{`Move or reorder \$\{node.name\}`\}/, /onPointerDown=/, /onKeyDown=/, /e.key === 'Escape'/, /onClick=\{cancel\}/, /focus\(/]) assert.match(source, pattern);
+  for (const pattern of [/aria-label="Move or reorder Topic"/, /aria-label=\{`Move or reorder \$\{node\.pathLabel \|\| node\.name\}`\}/, /onPointerDown=/, /onKeyDown=/, /e.key === 'Escape'/, /onClick=\{cancel\}/, /focus\(/]) assert.match(source, pattern);
 });
 
 // Frozen before Gate 3, at 2b59248. Original full fingerprints remain in the fixture.
@@ -157,8 +191,8 @@ function withoutFlaggedEditExtension(tree) {
   props.children = withoutFlaggedEditExtension(props.children);
   return { ...tree, props };
 }
-for (const role of ['admin','editor']) test(`${role}: Content, Tags and Flagged retain original fingerprints after projecting only approved Content presentation, Tag Browse, Concept disclosures and official edit wiring`, () => {
- const h=editor({role,placed:true,projectOfficialTextEditor:true,projectTagBrowse:true,projectConceptDisclosure:true});
+for (const role of ['admin','editor']) test(`${role}: historical Content, Tags and Flagged retain original fingerprints after projecting only approved Content presentation, Tag Browse, Concept disclosures and official edit wiring`, () => {
+ const h=editor({role,placed:true,frozenRender:true,projectOfficialTextEditor:true,projectTagBrowse:true,projectConceptDisclosure:true});
  for(const tab of ['content','tags','flagged']) {
   h.render().setActiveCreatorTab(tab);
   const rendered=expandChrome(h.render().tree);

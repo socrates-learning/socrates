@@ -49,6 +49,7 @@ function queryDatabase(results = {}) {
         in() { return query; },
         is() { return query; },
         order() { return query; },
+        limit(count) { assert.equal(count, 1); return query; },
         maybeSingle() { return query; },
         then(resolve, reject) {
           const fallback = table === 'libraries'
@@ -184,6 +185,7 @@ test('a generic Concept query failure propagates as an application error, not a 
 
 test('personal-content query failure cannot masquerade as no personal content', async () => {
   const rows = {
+    personal_collections: { data: [], error: null },
     personal_topics: { data: [], error: null },
     personal_concepts: {
       data: null,
@@ -199,6 +201,7 @@ test('personal-content query failure cannot masquerade as no personal content', 
         select() { return query; },
         eq() { return query; },
         order() { return query; },
+        limit(count) { assert.equal(count, 1); return query; },
         then(resolve, reject) {
           return Promise.resolve(rows[table]).then(resolve, reject);
         },

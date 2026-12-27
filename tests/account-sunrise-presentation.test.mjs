@@ -1,3 +1,4 @@
+import { projectAdminWebsiteNavigation } from './fixtures/admin-website-navigation.mjs';
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { readFileSync } from 'node:fs';
@@ -12,7 +13,7 @@ const prior = {
   "components/application-shell/SocratesShell.module.css": "fc2c019a6ff696273c7a3b3ecdc4aa28a3328fe0686c6a2659e3d0871c40b184"
 };
 for (const [path, original] of Object.entries(prior)) test(`Account presentation preserves the previous complete source: ${path}`, () => {
-  const source = read(path);
+  const source = path.endsWith('SocratesShell.tsx') ? projectAdminWebsiteNavigation(read(path)) : read(path);
   // Isolated validation uses the released Account page; the frozen working copy retains its exact MFA addition.
   const expected = path === 'app/account/page.tsx' && !source.includes('/auth/mfa?next=/account') ? 'e202afa450c6a35ff05d1c71aae33c9d334d94a44ef76a0102f45fbce90f410f' : original;
   assert.equal(hash(projectAccountSunrise(path, source)), expected);

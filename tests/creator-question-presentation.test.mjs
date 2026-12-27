@@ -13,6 +13,7 @@ const marker = '\n/* Approved Question-only presentation;';
 
 // Frozen from released 21e8185, not generated from the candidate at test runtime.
 test('Question presentation projects to the complete released Creator source; all handlers and persistence stay exact', () => {
+  const source = read('components/CreatorStudioV2Client.tsx');
   assert.equal(hash(projectQuestionPresentation(projectTagManagerPresentation(source))), '893b9c4d7401914c4364d9f2b3ce8793db22d7ff49976f37080cc471a01a74c9');
   const unrelatedEdit = source.replace('setDraftQuestionPrimaryId(null);', "setDraftQuestionPrimaryId('unapproved');");
   assert.notEqual(hash(projectQuestionPresentation(projectTagManagerPresentation(unrelatedEdit))), '893b9c4d7401914c4364d9f2b3ce8793db22d7ff49976f37080cc471a01a74c9');

@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { readFileSync } from 'node:fs';
-import { editor, button, source } from './fixtures/creator-role-workspaces.mjs';
+import { openOwnedCard, editor, button, source } from './fixtures/creator-role-workspaces.mjs';
 
 for (const kind of ['Concept', 'Question']) for (const dirty of [false, true]) {
   test(`${kind} ${dirty ? 'dirty' : 'clean'}: existing guarded navigation owns confirmation`, () => {
@@ -19,7 +19,7 @@ for (const kind of ['Concept', 'Question']) for (const dirty of [false, true]) {
   });
 }
 for (const state of ['clean', 'dirty', 'busy']) test(`standalone ${state}: existing route and tab guard without synthetic generic dirty state`, () => {
-  const h = editor({ placed: true, confirm: () => false }); button(h.render().tree, 'Add Custom Card').props.onClick(); let e = h.render();
+  const h = editor({ placed: true, confirm: () => false }); openOwnedCard(h); let e = h.render();
   e.standaloneEditorRef.current = { dirty: state === 'dirty', busy: state === 'busy' };
   assert.equal(e.isDirty, false); h.runUnloadEffect(); assert.equal(h.listeners.has('beforeunload'), false, 'Existing standalone history/reload guard gap is recorded, not repaired');
   e.navigateFromCreator('/account');
@@ -28,7 +28,7 @@ for (const state of ['clean', 'dirty', 'busy']) test(`standalone ${state}: exist
   if (state !== 'clean') { button(h.render().tree, 'Questions').props.onClick(); assert.equal(h.render().activeCreatorTab, 'content'); assert.ok(h.render().standaloneRequest); }
 });
 test('confirmed standalone discard closes once then navigates; busy blocks without confirmation', () => {
-  const h = editor({ placed: true }); button(h.render().tree, 'Add Custom Card').props.onClick(); const e = h.render();
+  const h = editor({ placed: true }); openOwnedCard(h); const e = h.render();
   e.standaloneEditorRef.current = { dirty: true, busy: false }; e.navigateFromCreator('/');
   assert.deepEqual(h.routes, ['/']); assert.deepEqual(h.confirmations, ['Discard unsaved Card changes?']); assert.equal(h.render().standaloneRequest, null);
 });
@@ -56,7 +56,7 @@ for (const kind of ['Concept', 'Question']) test(`global shell delegates ${kind}
   assert.deepEqual(h.routes, []); assert.deepEqual(h.calls, []);
 });
 for (const state of ['clean', 'dirty', 'busy']) test(`global shell delegates standalone ${state} guard once`, () => {
-  const h = editor({ placed: true, confirm: () => false }); button(h.render().tree, 'Add Custom Card').props.onClick(); const e = h.render();
+  const h = editor({ placed: true, confirm: () => false }); openOwnedCard(h); const e = h.render();
   e.standaloneEditorRef.current = { dirty: state === 'dirty', busy: state === 'busy' };
   assert.equal(h.runShellGuard(), state === 'clean');
   assert.equal(h.confirmations.length, state === 'dirty' ? 1 : 0);

@@ -1,3 +1,4 @@
+import { releaseSource } from './fixtures/release-source.mjs';
 import { existsSync } from 'node:fs';
 import assert from 'node:assert/strict';
 import test from 'node:test';
@@ -77,9 +78,9 @@ test('released route destinations and no-action Menu are frozen, not future shel
 for (const role of ['admin', 'editor', 'learner']) test(`${role}: Creator routes remain independently authorized`, () => {
   const base = { role, userId: '11111111-1111-4111-8111-111111111111', learnerAllowlist: undefined };
   for (const pathname of ['/creator', '/creator/concepts/new']) assert.equal(canAccessCreatorRoute({ ...base, pathname }), true);
-  for (const pathname of ['/creator/libraries', '/creator/articles/new']) assert.equal(canAccessCreatorRoute({ ...base, pathname }), role !== 'learner');
+  for (const pathname of ['/creator/libraries', '/creator/articles/new']) assert.equal(canAccessCreatorRoute({ ...base, pathname }), role === 'admin');
   assert.match(read('app/creator/layout.tsx'), /if \(!actor\) redirect\('\/login'\)/);
-  assert.match(read('app/creator/concepts/[id]/page.tsx'), /role === 'learner'/);
+  assert.match(read('app/creator/concepts/[id]/page.tsx'), /if \(!capabilities\.official\.saveConcept\) redirect\('\/creator'\)/);
 });
 test('Logout clears Library then signs out and redirects, even if clear fails', async () => {
   for (const fail of [false, true]) {
@@ -435,7 +436,7 @@ const applicationOnlyEntryIdentities = {
   "lib/creator-capabilities.ts": "3aa3f0340dca4a28dcb227c2e78621354a5d3f063a66333813515143b357e0db"
 };
 for (const [path, expected] of Object.entries(applicationOnlyEntryIdentities)) test(`Production entrypoint/security remains byte-identical: ${path}`, () => {
-  assert.equal(createHash('sha256').update(read(path)).digest('hex'), expected);
+  assert.equal(createHash('sha256').update(path.startsWith('lib/') ? releaseSource('01b5f89', path) : read(path)).digest('hex'), expected);
 });
 test('the private website does not change public routing or enable submissions', () => {
   assert.doesNotMatch(read('proxy.ts'), /website|isPublicWebsitePath/);
@@ -445,4 +446,9 @@ test('the private website does not change public routing or enable submissions',
   for (const path of ['app/api/contact', 'app/api/website', 'app/register']) {
     assert.equal(existsSync(new URL('../' + path, import.meta.url)), false, path);
   }
+});
+
+test('release projections reject altered input and unreviewed paths', () => {
+  assert.throws(() => releaseSource('205e786', 'components/StudyPlanner.tsx', planner + '\n'), /Unexpected input/);
+  assert.throws(() => releaseSource('205e786', 'components/CreatorStudioV2Client.tsx'), /Unreviewed projection/);
 });

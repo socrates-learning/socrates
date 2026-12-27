@@ -54,7 +54,15 @@ function draftSnapshot(e) {
 }
 
 for (const role of ['admin', 'editor']) {
-  test(`${role}: subtree counts match deduplicated lists and retain source-qualified placement identities`, () => {
+  test(role === 'editor' ? `editor: no staff subtree counts on either workspace` : `${role}: subtree counts match deduplicated lists and retain source-qualified placement identities`, () => {
+    if (role === 'editor') {
+      const h = fixture({ role });
+      for (const tab of ['content', 'questions']) {
+        h.render().setActiveCreatorTab(tab);
+        assert.ok(!nodes(h.render().tree).some(n => n.props?.['data-concept-disclosure']));
+      }
+      return;
+    }
     const h = fixture({ role }); const t = topics(h);
     for (const workspace of ['content', 'questions']) {
       for (const [topic, expected] of [[t.root, 2], [t.a, 2], [t.b, 2], [t.personal, 2], [t.empty, 0]]) {
@@ -76,7 +84,14 @@ for (const role of ['admin', 'editor']) {
     assert.equal(h.calls.length, 0); assert.equal(h.reads.length, 0);
   });
 
-  test(`${role}: disclosures are independent of hierarchy, activation, placement, section and dirty state`, () => {
+  test(role === 'editor' ? `editor: hierarchy changes never mount official Concept lists` : `${role}: disclosures are independent of hierarchy, activation, placement, section and dirty state`, () => {
+    if (role === 'editor') {
+      const h = fixture({ role });
+      h.render().toggleExpanded('topic');
+      assert.ok(!nodes(h.render().tree).some(n => n.props?.['data-concept-list']));
+      assert.deepEqual(h.calls, []);
+      return;
+    }
     const h = fixture({ role }); const { root } = topics(h);
     h.render().setConcept('Unsaved Concept');
     h.render().selectQuestionSearchResult(question({ conceptId: 'shared' }));
@@ -103,7 +118,16 @@ for (const role of ['admin', 'editor']) {
     assert.equal(nodes(list(h, root, 'questions')).filter(n => n.type?.name === 'TopicDropRow' || n.type?.name === 'TopicDragHandle').length, 0);
   });
 
-  test(`${role}: Content disclosures reuse official opening and owner-qualified personal opening with existing discard guards`, async () => {
+  test(role === 'editor' ? `editor: Content never grants official Concept navigation` : `${role}: Content disclosures reuse official opening and owner-qualified personal opening with existing discard guards`, async () => {
+    if (role === 'editor') {
+      const h = fixture({ role });
+      h.render().setActiveCreatorTab('content');
+      const e = h.render();
+      assert.equal(e.creatorAuthority.canSaveConcept, false);
+      assert.equal(e.creatorAuthority.canReadUnpublished, false);
+      assert.deepEqual(h.routes, []);
+      return;
+    }
     let approve = false;
     const h = fixture({ role, confirm: () => approve }); const t = topics(h);
     toggle(h, t.root);
@@ -118,7 +142,16 @@ for (const role of ['admin', 'editor']) {
     assert.equal(h.render().conceptEditorState.ownerId, 'owner');
   });
 
-  test(`${role}: descendant Question browsing uses its real placement; associations and duplicate placements stay synchronized`, () => {
+  test(role === 'editor' ? `editor: descendant placement read cannot load staff associations` : `${role}: descendant Question browsing uses its real placement; associations and duplicate placements stay synchronized`, () => {
+    if (role === 'editor') {
+      const h = fixture({ role });
+      h.render().setActiveCreatorTab('questions');
+      h.render();
+      h.runEffect('async function loadQuestionConceptPlacements');
+      assert.deepEqual(h.reads, []);
+      assert.equal(h.render().creatorAuthority.canSaveQuestion, false);
+      return;
+    }
     const h = fixture({ role }); const t = topics(h);
     h.render().setActiveCreatorTab('questions');
     toggle(h, t.root, 'questions'); toggle(h, t.b, 'questions');
@@ -143,7 +176,15 @@ for (const role of ['admin', 'editor']) {
     assert.equal(h.calls.length, 0); assert.equal(h.confirmations.length, 0);
   });
 
-  test(`${role}: Needs Questions and Topic search preserve totals and associations without opening lists`, () => {
+  test(role === 'editor' ? `editor: Needs Questions and search do not expose staff disclosures` : `${role}: Needs Questions and Topic search preserve totals and associations without opening lists`, () => {
+    if (role === 'editor') {
+      const h = fixture({ role });
+      h.render().setNeedsQuestionsOnly(true);
+      h.render().setSearchQuery('Shared');
+      assert.ok(!nodes(h.render().tree).some(n => n.props?.['data-concept-disclosure'] || n.props?.['data-concept-list']));
+      assert.deepEqual(h.calls, []);
+      return;
+    }
     const h = fixture({ role }); const { root } = topics(h);
     h.render().setQuestionCountsByConceptId({ shared: 2, unique: 0 });
     h.render().setNeedsQuestionsOnly(true); h.render().setSearchQuery('Root');

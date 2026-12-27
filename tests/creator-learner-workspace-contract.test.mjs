@@ -22,12 +22,15 @@ test('learner backend personal-Concept capability remains separate from official
   const c = deriveCreatorCapabilities({ role: 'learner', userId, library });
   assert.equal(c.official.browsePublished, true);
   for (const [key, value] of Object.entries(c.official)) if (key !== 'browsePublished') assert.equal(value, false, key);
-  for (const [key, value] of Object.entries(c.personal)) assert.equal(value, true, key);
+  assert.deepEqual(c.personal, {
+    createTopic: true, createCard: true, createConcept: false, createOfficialContextOverlay: false,
+    editOwnContent: true, deleteOwnContent: true, managePersonalDecks: true, manageFlags: true,
+  });
   assert.equal(c.administration.manageUsersAndRoles, false);
   assert.equal(c.administration.manageLibraryMemberships, false);
   for (const role of ['editor', 'admin']) {
     const staff = deriveCreatorCapabilities({ role, userId, library: { ...library, canManageActiveLibrary: true } });
-    for (const [key, value] of Object.entries(staff.official)) assert.equal(value, true, `${role}.${key}`);
+    for (const [key, value] of Object.entries(staff.official)) assert.equal(value, role === 'admin' || key === 'browsePublished', `${role}.${key}`);
     assert.equal(staff.administration.manageUsersAndRoles, role === 'admin');
   }
 });

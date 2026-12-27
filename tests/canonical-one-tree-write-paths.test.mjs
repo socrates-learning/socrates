@@ -10,6 +10,7 @@ const compiled = ts.transpileModule(handler+'\nglobalThis.saveTopic = saveTopic;
 function legacy({parent='',placement='',record=null}={}) {
  const calls=[],errors=[];
  const context={
+  allowTopicCreation:true,
   editorModal:{kind:'topic',record},topicName:'Custom branch',topicParentId:parent,topicCanonicalId:placement,ownerId:'owner',
   setIsSaving(){},clearFeedback(){},setError:e=>errors.push(e),getErrorMessage:e=>e.message,
   loadMaterial:async()=>{},setSelectedTopicId(){},setExpandedTopicIds(){},setEditorModal(){},setMessage(){},
@@ -34,5 +35,5 @@ test('retained edit cannot detach a child into an unplaced root',async()=>{
 });
 test('legacy staff route preserves role-derived authority by opening shared Creator',()=>{
  const route=readFileSync(new URL('../app/study-creator/page.tsx',import.meta.url),'utf8');
- assert.match(route,/if \(role === 'admin' \|\| role === 'editor'\) redirect\('\/creator'\)/);
+ assert.match(route,/if \(role === 'admin' \|\| role === 'editor'\) \{[\s\S]*?loadCreatorPersonalContent[\s\S]*?if \(!material\.concepts\.length && !material\.cards\.length && !material\.hasLegacyCollections\) redirect\('\/creator'\)/);
 });

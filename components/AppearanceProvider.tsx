@@ -18,22 +18,34 @@ export function AppearanceProvider({ children }: { children: ReactNode }) {
 
   useEffect(() => {
     let mounted = true;
-    const start = generation.current;
+    let receivedSession = false;
     void supabase.auth.getUser().then(({ data }) => {
-      if (!mounted || generation.current !== start) return;
+      if (!mounted || receivedSession) return;
       account.current = data.user?.id ?? null;
       setChoice(accountAppearance(data.user?.user_metadata));
       setReady(true);
     });
     const { data: { subscription } } = supabase.auth.onAuthStateChange((_event, session) => {
       if (!mounted) return;
-      generation.current += 1;
-      account.current = session?.user.id ?? null;
-      if (!pending.current || !session) setChoice(accountAppearance(session?.user.user_metadata));
+      receivedSession = true;
+      const incoming = session?.user.id ?? null;
+      // Token refreshes belong to the same save. A new identity never does.
+      if (incoming !== account.current) {
+        generation.current += 1;
+        account.current = incoming;
+        pending.current = false;
+        setSaving(false);
+      }
+      if (!pending.current) setChoice(accountAppearance(session?.user.user_metadata));
       setReady(true);
       setError('');
     });
-    return () => { mounted = false; subscription.unsubscribe(); };
+    return () => {
+      mounted = false;
+      generation.current += 1;
+      pending.current = false;
+      subscription.unsubscribe();
+    };
   }, []);
 
   useEffect(() => {
@@ -47,6 +59,8 @@ export function AppearanceProvider({ children }: { children: ReactNode }) {
   async function save(next: Appearance) {
     if (pending.current || !ready || !account.current) return;
     const userId = account.current;
+    const started = generation.current;
+    const isCurrent = () => account.current === userId && generation.current === started;
     pending.current = true;
     setSaving(true);
     setError('');
@@ -55,13 +69,18 @@ export function AppearanceProvider({ children }: { children: ReactNode }) {
       if (!response.headers.get('content-type')?.includes('application/json')) throw new Error('Appearance could not be saved. Please sign in again.');
       const result = await response.json();
       if (!response.ok || result.appearance !== next) throw new Error(result.error || 'Appearance could not be saved. Please try again.');
-      if (account.current !== userId) return;
+      if (!isCurrent()) return;
       setChoice(next);
       // Refresh this browser's metadata too, so later route changes and sign-ins agree.
       await supabase.auth.refreshSession();
     } catch (reason) {
-      if (account.current === userId) setError(reason instanceof Error ? reason.message : 'Appearance could not be saved. Please try again.');
-    } finally { pending.current = false; setSaving(false); }
+      if (isCurrent()) setError(reason instanceof Error ? reason.message : 'Appearance could not be saved. Please try again.');
+    } finally {
+      if (isCurrent()) {
+        pending.current = false;
+        setSaving(false);
+      }
+    }
   }
 
   return <Context.Provider value={{ choice, ready, saving, error, save }}>{children}</Context.Provider>;

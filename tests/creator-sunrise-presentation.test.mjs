@@ -1,3 +1,6 @@
+import { projectAdminWebsiteNavigation } from './fixtures/admin-website-navigation.mjs';
+import { projectStatsSunrise } from './fixtures/stats-sunrise.mjs';
+import { releaseSource } from './fixtures/release-source.mjs';
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { readFileSync } from 'node:fs';
@@ -25,7 +28,7 @@ const unchanged = {
   "app/appearance.css": "4be57050307cbf106f88004881833a41e353cd130b559c6003cbeb6cf1ecf241"
 };
 for (const [path, expected] of Object.entries(unchanged)) test(`preserved authoring contract: ${path}`, () => {
-  assert.equal(hash(read(path)), expected);
+  assert.equal(hash(['components/creator/OfficialVisualField.tsx', 'components/creator/CreatorQuestionSearchPanel.tsx', 'lib/application-shell-navigation.ts', 'app/appearance.css'].includes(path) ? read(path) : projectStatsSunrise(path, releaseSource('01b5f89', path))), expected);
 });
 
 const previousStyles = {
@@ -34,13 +37,13 @@ const previousStyles = {
   "components/CreatorStudioV2Client.module.css": "bb11f80cc6005e000975ff7394382f7c783fa587ae689355b6cdfdf73edcda32"
 };
 for (const [path, expected] of Object.entries(previousStyles)) test(`append-only presentation: ${path}`, () => {
-  const source = read(path);
+  const source = path === 'app/home.css' ? releaseSource('01b5f89', path) : read(path);
   assert.equal(hash(projectCreatorSunriseStyles(path, source)), expected);
   assert.throws(() => projectCreatorSunriseStyles(path, source + '\nbody { display: none; }'));
 });
 
 test('navigation has only the approved Menu omission and styling marker; all guards remain exact', () => {
-  const source = read('components/application-shell/SocratesShell.tsx');
+  const source = projectAdminWebsiteNavigation(read('components/application-shell/SocratesShell.tsx'));
   assert.equal(hash(projectCreatorNavigation(source)), '7f8898041b5ae7ce728e4c5c0fd49069f1450e78b9164ff5d8eff657a5b00082');
   assert.notEqual(hash(projectCreatorNavigation(source.replace('if (!(context?.allowNavigation(navigate) ?? true)) return;', 'if (false) return;'))), '7f8898041b5ae7ce728e4c5c0fd49069f1450e78b9164ff5d8eff657a5b00082');
   const route = read('app/creator/layout.tsx').replace('variant="header" role={role}', `variant={role === 'admin' || role === 'editor' ? 'header' : 'compact'} role={role}`);

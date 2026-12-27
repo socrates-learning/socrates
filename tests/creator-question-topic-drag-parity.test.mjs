@@ -1,3 +1,4 @@
+import { canPosition } from '../lib/creator-topic-positioning.ts';
 import { graphFromNodes } from './fixtures/shared-topic-branches.mjs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
@@ -16,7 +17,22 @@ for(const outcome of ['success','denied','stale','readback-failure']) test(`Ques
  assert.equal(e.questionStatus.tone,outcome==='success'?'success':outcome==='stale'?'info':'error');
 });
 
-for (const role of ['admin', 'editor']) test(`${role}: provider, viewport and handles remain Topic-only`, () => {
+for (const role of ['admin', 'editor']) test(role === 'editor' ? `editor: no official positioning controls on either tab` : `${role}: provider, viewport and handles remain Topic-only`, () => {
+  if (role === 'editor') {
+    const h = editor({ role, placed: true });
+    for (const tab of ['questions', 'content']) {
+      h.render().setActiveCreatorTab(tab);
+      const e = h.render();
+      assert.equal(e.creatorAuthority.canManageTopicTree, false);
+      const context = e.positioningContext;
+     const official = context.nodes.filter(n => n.source === 'official');
+     assert.ok(official.length);
+     for (const node of official) assert.equal(canPosition(context, node), false);
+     assert.ok(context.nodes.some(n => n.source === 'personal' && canPosition(context, n)));
+    }
+    assert.deepEqual(h.calls, []);
+    return;
+  }
  const h=editor({role,placed:true});let e=h.render();e.setActiveCreatorTab('questions');e=h.render();
  const all=nodes(expandChrome(e.tree));const provider=all.find(n=>n.type?.name==='CreatorTopicTreeInteraction');
  assert.ok(provider);assert.equal(provider.props.viewportLabel,'Question Topic Tree');assert.equal(provider.props.onMove,e.positionTopicFromTree);

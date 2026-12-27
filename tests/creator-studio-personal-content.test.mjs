@@ -155,11 +155,11 @@ test('every personal command requires owner, capability, and matching source-qua
   );
 });
 
-test('staff personal commands remain on personal routes while official authority remains available', () => {
+test('staff personal commands remain on personal routes while only Admin retains official authority', () => {
   for (const role of ['editor', 'admin']) {
     const staff = capabilities(role, `${role}-owner`);
-    assert.equal(staff.official.saveConcept, true);
-    assert.equal(staff.official.saveQuestion, true);
+    assert.equal(staff.official.saveConcept, role === 'admin');
+    assert.equal(staff.official.saveQuestion, role === 'admin');
     assert.equal(resolveCreatorCommandRoute({
       type: 'update-concept', target: 'personal', ownerId: `${role}-owner`,
       conceptKey: 'personal:concept:concept-a',
@@ -217,7 +217,7 @@ test('personal Concept and Card reuse the existing Content and Questions workspa
 
 test('creation destination is role-derived and personal unsupported metadata is never fabricated', () => {
   assert.doesNotMatch(creatorSource, /Create in|Mine \(Personal\)|Socrates \(Official\)/);
-  assert.match(creatorSource, /creatorCapabilities.subject.role === 'learner' \? 'personal' : 'official'/);
+  assert.match(creatorSource, /creatorCapabilities.subject.role === 'admin' \? 'official' : 'personal'/);
   assert.match(creatorSource, /Difficulty, Testing Angles, relationships, lifecycle, Tags, and version controls · Not applicable/);
   assert.match(creatorSource, /Difficulty · N\/A · Testing Angle · N\/A/);
   assert.match(creatorSource, /filters\.difficulty[\s\S]*filters\.tagId[\s\S]*return \[\]/);

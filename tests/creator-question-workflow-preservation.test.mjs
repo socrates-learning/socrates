@@ -28,7 +28,24 @@ for (const role of ['admin', 'editor']) {
         h.runEffect('setQuestionConceptOptions(options)');
         assert.equal(h.render().questionConceptId, 'b');
     });
-    test(`${role}: related result edits true Primary, explicit New retains browse without assigning Primary`, () => {
+    test(role === 'editor' ? `editor: New does not turn a browsed record into an editable official draft` : `${role}: related result edits true Primary, explicit New retains browse without assigning Primary`, async () => {
+      if (role === 'editor') {
+        const h = questions({ role });
+        h.render().selectQuestionConcept('related', 'topic');
+        h.render().selectExistingQuestion(question());
+        assert.equal(h.render().questionId, 'q1');
+        assert.equal(h.render().isCurrentQuestionReadOnly, true);
+        h.render().startNewQuestion();
+        const e = h.render();
+        assert.equal(e.questionId, null);
+        assert.equal(e.questionSource, 'personal');
+        assert.equal(e.creatorAuthority.canSaveQuestion, false);
+        e.setQuestionPrompt('Draft');
+        e.setQuestionAnswer('Answer');
+        await assert.rejects(h.render().saveCurrentQuestion(), /Personal Card creation is not permitted/);
+        assert.deepEqual(h.calls, []);
+        return;
+      }
         const h = questions({ role });
         h.render().selectQuestionConcept('related', 'topic');
         h.render().selectExistingQuestion(question());
@@ -45,7 +62,15 @@ for (const role of ['admin', 'editor']) {
         assert.equal(e.primaryQuestionConceptId, null);
         assert.deepEqual(plain(e.questionRelatedConceptIds), []);
     });
-    test(`${role}: successful new save carries visible metadata and resets hidden defaults`, async () => {
+    test(role === 'editor' ? `editor: official save with populated metadata is rejected without dispatch` : `${role}: successful new save carries visible metadata and resets hidden defaults`, async () => {
+      if (role === 'editor') {
+        const h = questions({ role });
+        draft(h).setQuestionDifficulty('hard');
+        await assert.rejects(h.render().saveCurrentQuestion(), /not permitted/);
+        assert.deepEqual(h.calls, []);
+        assert.equal(h.render().questionDifficulty, 'hard');
+        return;
+      }
         const h = questions({ role });
         let e = draft(h);
         e.setQuestionDifficulty('hard');
@@ -315,7 +340,7 @@ test('search effect is staff Search-only and initializes once per Library', asyn
         h.render();
         h.runEffect('questionSearchLibraryRef.current ===');
         await settle();
-        assert.equal(h.reads.filter(r => r.rpc === 'search_creator_questions_with_media').length, role === 'learner' ? 0 : 1);
+        assert.equal(h.reads.filter(r => r.rpc === 'search_creator_questions_with_media').length, role === 'admin' ? 1 : 0);
     }
 });
 test('missing Library read authority rejects before rendering or search dispatch', () => {
@@ -477,7 +502,15 @@ function selectTab(h, tab) {
     tabs.props.onSelect(tab);
 }
 for (const role of ['admin', 'editor']) {
-    test(`${role}: Questions layout keeps writing first, Existing Questions last after Tags, Search separate`, () => {
+    test(role === 'editor' ? `editor: Questions shows historical workspace without official writing or Search` : `${role}: Questions layout keeps writing first, Existing Questions last after Tags, Search separate`, () => {
+      if (role === 'editor') {
+        const h = questions({ role });
+        const all = nodes(expandChrome(h.render().tree));
+        assert.ok(all.some(n => n.type?.name === 'CreatorLearnerQuestionsWorkspace' && !n.props.canCreate));
+        assert.ok(!all.some(n => n.type?.name === 'QuestionMarkdownField'));
+        assert.ok(!all.some(n => n.props?.role === 'tab' && text(n) === 'Search'));
+        return;
+      }
         const h = questions({ role });
         const tree = expandChrome(h.render().tree);
         const content = text(tree);
@@ -495,7 +528,17 @@ for (const role of ['admin', 'editor']) {
         assert.equal(h.calls.length, 0);
     });
     for (const existing of [false, true]) {
-        test(`${role}: ${existing ? 'existing' : 'new'} Question draft survives Search round-trip without prompt or write`, () => {
+        test(role === 'editor' ? `editor: Search does not expose ${existing ? 'existing' : 'new'} official draft controls` : `${role}: ${existing ? 'existing' : 'new'} Question draft survives Search round-trip without prompt or write`, () => {
+          if (role === 'editor') {
+            const h = questions({ role, editing: existing });
+            if (existing) h.render().selectExistingQuestion(question());
+            h.render().setActiveCreatorTab('search');
+            const e = h.render();
+            assert.equal(e.questionId, existing ? 'q1' : null);
+            assert.ok(!nodes(e.tree).some(n => n.type?.name === 'QuestionMarkdownField'));
+            assert.deepEqual(h.calls, []);
+            return;
+          }
             const h = questions({ role, confirm: () => false });
             h.render().selectQuestionConcept('primary', 'topic');
             if (existing) h.render().selectExistingQuestion(question());
@@ -521,7 +564,16 @@ for (const role of ['admin', 'editor']) {
             assert.equal(h.calls.length, 0);
         });
     }
-    test(`${role}: same Search result preserves the dirty draft; different result retains released discard guard`, () => {
+    test(role === 'editor' ? `editor: same result stays read-only without a discard prompt` : `${role}: same Search result preserves the dirty draft; different result retains released discard guard`, () => {
+      if (role === 'editor') {
+        const h = questions({ role, confirm: () => assert.fail('Unexpected discard') });
+        h.render().selectExistingQuestion(question());
+        h.render().selectQuestionSearchResult(question());
+        assert.equal(h.render().isCurrentQuestionReadOnly, true);
+        assert.deepEqual(h.confirmations, []);
+        assert.deepEqual(h.calls, []);
+        return;
+      }
         let accept = false;
         const h = questions({ role, confirm: () => accept });
         h.render().selectQuestionConcept('primary', 'topic');
@@ -550,7 +602,15 @@ for (const role of ['admin', 'editor']) {
         assert.equal(h.confirmations.length, 2);
         assert.equal(h.calls.length, 0);
     });
-    test(`${role}: in-flight Question save blocks Search until completion`, async () => {
+    test(role === 'editor' ? `editor: repeated forbidden saves cannot acquire an in-flight write` : `${role}: in-flight Question save blocks Search until completion`, async () => {
+      if (role === 'editor') {
+        const h = questions({ role });
+        draft(h);
+        for (let i = 0; i < 2; i++) await assert.rejects(h.render().saveCurrentQuestion(), /not permitted/);
+        assert.equal(h.render().isSavingQuestion, false);
+        assert.deepEqual(h.calls, []);
+        return;
+      }
         let finish;
         const h = questions({ role, response: name => name === 'save_question_with_format' ? new Promise(resolve => { finish = resolve; }) : undefined });
         const e = draft(h);
@@ -598,7 +658,16 @@ test('Search cannot hide a retained Question draft from the existing shell guard
 });
 
 for (const role of ['admin', 'editor']) {
- test(`${role}: new draft name selection sets Primary; promotion removes old Primary and existing ownership stays fixed`, async () => {
+ test(role === 'editor' ? `editor: cannot promote a related Concept to official Primary` : `${role}: new draft name selection sets Primary; promotion removes old Primary and existing ownership stays fixed`, async () => {
+   if (role === 'editor') {
+     const h = questions({ role });
+     h.render().setQuestionRelatedConceptIds(['related']);
+     const before = h.render().primaryQuestionConceptId;
+     h.render().makeQuestionConceptPrimary('related');
+     assert.equal(h.render().primaryQuestionConceptId, before);
+     assert.deepEqual(h.calls, []);
+     return;
+   }
   const h = questions({role});
   h.render().setQuestionConceptsByTopicId({topic:[{id:'primary',name:'Primary'},{id:'related',name:'Related'},{id:'other',name:'Other'}]});
   h.render().associateQuestionConcept('primary',true);
@@ -621,7 +690,15 @@ for (const role of ['admin', 'editor']) {
   assert.equal(h.render().primaryQuestionConceptId,'primary');assert.equal(h.render().questionId,'q1');
   e.associateQuestionConcept('related',false);assert.deepEqual(plain(h.render().questionRelatedConceptIds),[]);
  });
- test(`${role}: tree selection stays visible under Needs Questions and duplicate placements`, () => {
+ test(role === 'editor' ? `editor: Needs Questions does not enable official association controls` : `${role}: tree selection stays visible under Needs Questions and duplicate placements`, () => {
+   if (role === 'editor') {
+     const h = questions({ role });
+     h.render().setNeedsQuestionsOnly(true);
+     h.render().setQuestionConceptsByTopicId({ a: [{ id: 'shared' }], b: [{ id: 'shared' }] });
+     assert.ok(!nodes(h.render().tree).some(n => n.props?.['aria-label']?.startsWith('Associate ')));
+     assert.equal(h.render().creatorAuthority.canSaveQuestion, false);
+     return;
+   }
   const h=questions({role});h.render().setQuestionConceptsByTopicId({topic:[{id:'primary',name:'Primary'},{id:'related',name:'Related'}],other:[{id:'primary',name:'Primary'}]});
   h.render().setQuestionCountsByConceptId({primary:3,related:2});
   h.render().associateQuestionConcept('primary',true);h.render().associateQuestionConcept('related',true);
@@ -639,7 +716,17 @@ for (const role of ['admin', 'editor']) {
   assert.ok(text(tree).includes('Related'));
   assert.ok(nodes(tree).some(n=>n.props?.['aria-label']==='Make Related Primary'));
  });
- test(`${role}: failed association save preserves draft and relationship selection`, async()=>{
+ test(role === 'editor' ? `editor: retired Concept-backed write preserves input and sends no mutation` : `${role}: failed association save preserves draft and relationship selection`, async()=>{
+   if (role === 'editor') {
+     const h = questions({ role });
+     h.render().setQuestionPrompt('Draft');
+     h.render().setQuestionAnswer('Answer');
+     await assert.rejects(h.render().saveCurrentQuestion(), /not permitted/);
+     assert.equal(h.render().questionPrompt, 'Draft');
+     assert.equal(h.render().questionAnswer, 'Answer');
+     assert.deepEqual(h.calls, []);
+     return;
+   }
   const h=questions({role,response:name=>name==='save_question_with_format'?{data:null,error:{message:'Rejected'}}:undefined});
   h.render().setQuestionConceptsByTopicId({topic:[{id:'primary',name:'Primary'},{id:'related',name:'Related'}]});
   h.render().associateQuestionConcept('primary',true);h.render().associateQuestionConcept('related',true);
@@ -648,7 +735,18 @@ for (const role of ['admin', 'editor']) {
  });
 }
 
-for (const role of ['admin', 'editor']) test(`${role}: server-qualified Article handoff loads actual Question identity and independent markers exactly once`, () => {
+for (const role of ['admin', 'editor']) test(role === 'editor' ? `editor: server handoff cannot load an official draft` : `${role}: server-qualified Article handoff loads actual Question identity and independent markers exactly once`, () => {
+  if (role === 'editor') {
+    const h = editor({ role });
+    h.props.initialQuestion = row({ prompt_format: 'visual_markdown_v1' });
+    h.render();
+    h.runEffect('questionHandoffHandler.current =');
+    h.runEffect('initialQuestionLoaded.current');
+    assert.equal(h.render().questionId, null);
+    assert.equal(h.render().creatorAuthority.canReadUnpublished, false);
+    assert.deepEqual(h.calls, []);
+    return;
+  }
   const h = editor({ role });
   h.props.initialQuestion = row({ prompt_format: 'visual_markdown_v1', current_version_id: 'question-version', question_type: 'short_answer', question_accepted_answers: [{ id: 'answer-id', answer_text: '1. legacy answer', answer_format: 'legacy', sort_order: 0 }] });
   h.render(); h.runEffect('questionHandoffHandler.current ='); h.runEffect('initialQuestionLoaded.current');

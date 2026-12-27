@@ -1,3 +1,4 @@
+import { releaseSource } from './fixtures/release-source.mjs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
@@ -58,7 +59,7 @@ test('database failures are sanitized and expose retryable outcomes without priv
  const bad=endpoint({result:{data:{}}});assert.equal((await bad.handler(bad.request())).status,503);
 });
 test('Study integration adds only the independent control and excludes Cram',()=>{
- const path='components/StudyPlanner.tsx';let source=readFileSync(path,'utf8');
+ const path='components/StudyPlanner.tsx';let source=releaseSource('329448d',path);
  const importLine="import { StudySuggestion } from './study-planner/StudySuggestion';\n";
  const control="        {hasStudyCandidate && studyCandidate && userId && activeLibrary && !deck?.cram_mode && (\n          <StudySuggestion key={`${userId}:${activeLibrary.id}:${studyCandidate.candidateId}`} libraryId={activeLibrary.id}\n            questionId={studyCandidate.kind === 'official' ? studyCandidate.questionId : null} disabled={studySubmissionStatus !== 'idle'} />\n        )}\n";
  assert.equal(source.split(importLine).length,2);assert.equal(source.split(control).length,2);

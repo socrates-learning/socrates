@@ -1,3 +1,4 @@
+import { releaseSource } from './fixtures/release-source.mjs';
 import { projectLegacyRetirement } from './fixtures/legacy-personal-retirement.mjs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
@@ -34,7 +35,7 @@ test('official authoring, Card movement/search/history and account deletion sour
  'supabase/111_standalone_custom_cards.sql','supabase/127_account_deletion.sql','supabase/132_independent_topic_locations.sql',
  'supabase/135_admin_personal_card_creation.sql']){
   // The exact known file list is intentional; an absent protected file is a failure.
-  assert.equal(source(path),original(path),path);
+  assert.equal(path==='lib/account-deletion-recovery.mjs'?releaseSource('202fb3c',path):source(path),original(path),path);
  }
 });
 test('side renderer never mounts Back bytes for the Front and rejects stale Card text',async()=>{

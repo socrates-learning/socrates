@@ -7,6 +7,7 @@
     "build": "next build",
     "start": "next start",
     "lint": "eslint .",
+    "test": "node --import ./tests/fixtures/legacy-retirement-resolution.mjs --test tests/*.test.mjs",
     "test:home-bootstrap": "node --test tests/home-bootstrap-robustness.test.mjs",
     "postinstall": "node -e \"const p=require('./package.json');if(p.dependencies.next!=='16.3.4'||require('next/package.json').version!=='16.3.4'){throw new Error('Temporary Next.js hash-cache patch requires exactly 16.3.4. Review upstream #96714/#96737, remove the patch and guard, and pass navigation acceptance before upgrading.')}\" && patch-package --error-on-fail"
   },

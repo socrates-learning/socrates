@@ -1,8 +1,9 @@
+import { releaseSource } from './fixtures/release-source.mjs';
 import { projectStudyFlaggedCorrections } from './fixtures/study-flagged-corrections.mjs';
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { createHash } from 'node:crypto';
-import { readAppearanceSource as readFileSync } from './fixtures/appearance.mjs';
+import { projectAppearance, readAppearanceSource as readFileSync } from './fixtures/appearance.mjs';
 import vm from 'node:vm';
 import ts from 'typescript';
 import { questionContentBoundary } from './fixtures/question-media-authoring.mjs';
@@ -237,11 +238,12 @@ function projectPresentation(value) {
   return value;
 }
 test('only the approved presentation projects back to the complete released Flagged and Chrome source', () => {
+  const source = projectAppearance(releaseSource('3504a81', 'components/StudyCreatorFlaggedBrowser.tsx'));
   assert.equal(hash(projectPresentation(source)), '847d10f19a0332d6cc85afbbbbbbaf7504590224725278f469e705a3b04d3611');
   const unrelated = source.replace(".eq('user_id', ownerId)", ".eq('user_id', 'wrong-owner')");
   assert.notEqual(hash(projectPresentation(unrelated)), '847d10f19a0332d6cc85afbbbbbbaf7504590224725278f469e705a3b04d3611');
   assert.throws(() => projectPresentation(source.replace('officialQuestionEditor.open(selected.question!.id, selected.question!.concept_id)', "officialQuestionEditor.open('wrong', 'wrong')")), /Exact staff Flagged presentation exception/);
-  let chrome = read('components/creator/CreatorStudioChrome.tsx');
+  let chrome = projectAppearance(releaseSource('3504a81', 'components/creator/CreatorStudioChrome.tsx'));
   const exact = ' navyPresentationClassName={styles.flaggedDesign}';
   assert.equal(chrome.split(exact).length, 2); chrome = chrome.replace(exact, '');
   assert.equal(hash(chrome), '217338049cca7437df8b153bdaf6dc18c80c796fc544f1b1d2f0cf5dc8eedb99');

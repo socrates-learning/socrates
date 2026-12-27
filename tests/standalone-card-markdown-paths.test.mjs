@@ -8,7 +8,7 @@ import ts from 'typescript';
 import React from 'react';
 import * as jsx from 'react/jsx-runtime';
 import { renderToStaticMarkup } from 'react-dom/server';
-import { editor, nodes, text } from './fixtures/creator-role-workspaces.mjs';
+import { openOwnedCard, editor, nodes } from './fixtures/creator-role-workspaces.mjs';
 const read = path => readFileSync(new URL('../'+path, import.meta.url), 'utf8');
 function load(source, modules) {
  const context={exports:{},URL,require(name){assert.ok(name in modules, `Unexpected dependency: ${name}`);return modules[name];}};
@@ -52,7 +52,7 @@ test('all roles share standalone visual authoring; legacy Card readers remain li
  for(const role of ['admin','editor','learner']){
   const h=editor({role,placed:true});let e=h.render();
   if(role==='learner')nodes(e.tree).find(n=>n.props?.['aria-label']==='Make Topic the active topic').props.onClick();
-  else nodes(e.tree).find(n=>n.type==='button' && text(n)==='Add Custom Card').props.onClick();
+  else openOwnedCard(h);
   e=h.render();const child=nodes(e.tree).find(n=>n.type?.name==='StandaloneCustomCardWorkspace');assert.ok(child);assert.equal(child.props.richText,true);
  }
 });
