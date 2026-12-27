@@ -127,8 +127,12 @@
   --home-rail-hover: var(--theme-action);
   --home-rail-accent: var(--theme-highlight);
 }
-:root[data-theme] .home-v2-header:has(+ [data-home-dashboard]) {
+/* Home geometry, curve and Official crop come from home.css. */
+:root[data-theme]:not([data-theme="official"]) .home-v2-header:has(+ [data-home-dashboard]) {
   background-image: var(--home-overlay), var(--theme-banner);
+}
+:root:is([data-theme="coastal"], [data-theme="astro"]) .home-v2-header:has(+ [data-home-dashboard]) {
+  background-position: var(--home-position);
 }
 :root[data-theme] .home-v2-shell[data-home-dashboard] .home-v2-study {
   background-image: var(--study-overlay), var(--theme-study);
@@ -199,7 +203,6 @@
   --banner-radius: 13px;
   --banner-edge: max(var(--banner-inset), (100% - var(--banner-limit)) / 2);
   --workspace-position: center 14%;
-  --home-position: center 16%;
   --session-position: center 14%;
 }
 :root[data-theme="coastal"] {
@@ -213,40 +216,9 @@
   --session-position: center 46%;
 }
 @media (max-width: 900px) {
-  :root { --workspace-position: center 17%; --home-position: center 22%; --session-position: center 17%; }
+  :root { --workspace-position: center 17%; --session-position: center 17%; }
   :root[data-theme="coastal"] { --workspace-position: center 52%; --home-position: center 52%; --session-position: center 52%; }
   :root[data-theme="astro"] { --workspace-position: center 44%; --home-position: center 45%; --session-position: center 45%; }
-}
-
-/* Home only. The logo and fixed rail keep their original sizing.
-   Reserve space for the dashboard controls on shorter desktops. */
-:root[data-theme] .home-v2-header:has(+ [data-home-dashboard]),
-:root[data-theme] .home-v2-shell[data-home-dashboard] {
-  --home-header-height: calc(var(--banner-height) + 12px);
-  --home-hero-height: clamp(180px, min(26vw, 35dvh, 100dvh - 510px), 300px);
-}
-@media (max-width: 719px) {
-  :root[data-theme] .home-v2-header:has(+ [data-home-dashboard]),
-  :root[data-theme] .home-v2-shell[data-home-dashboard] {
-    --home-hero-height: clamp(168px, 24dvh, 196px);
-  }
-}
-:root[data-theme] .home-v2-shell[data-home-dashboard] {
-  min-height: calc(100dvh - var(--home-hero-height) - 12px);
-}
-:root[data-theme] .home-v2-header:has(+ [data-home-dashboard]) {
-  --rail: 0px;
-  --hero-inset: clamp(12px, 1.5vw, 16px);
-  width: auto;
-  margin-inline: calc(var(--rail) + var(--hero-inset)) var(--hero-inset);
-  margin-top: 12px;
-  height: var(--home-hero-height);
-  border-radius: var(--banner-radius);
-  background-position: var(--home-position);
-}
-:root[data-theme] .home-v2-header:has(+ [data-home-dashboard])::after { content: none; }
-@media (min-width: 1101px) {
-  :root[data-theme] .home-v2-header:has(+ [data-home-dashboard]) { --rail: var(--home-rail-width); }
 }
 
 /* These five shells share a desktop 88px or compact 84px navigation row. */
