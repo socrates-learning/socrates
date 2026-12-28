@@ -147,3 +147,15 @@ test('recovery permits only the existing current-Concept attribution stamp, neve
   rows.concepts[0].name = 'Unexpected content edit'; assert.notEqual(preservationFingerprint(sql, [owner], false, attribution), baseline); rows.concepts[0].name = 'Official text';
   rows.concepts[0].updated_at = '2025-01-01T00:00:00Z'; assert.throws(() => preservationFingerprint(sql, [owner], false, attribution));
 });
+
+test('reconciliation permits removal only of the targeted comparison history',()=>{
+  const victim=randomUUID(),other=randomUUID();
+  const tables={exposure:[{learner:victim,n:25},{learner:other,n:50}],observation:[{learner:victim},{learner:other}],milestones:[{n:25}]};
+  const sql=s=>s.startsWith('select exists')?'t':JSON.stringify(tables[s.match(/peer_stats\."(\w+)"/)?.[1]]??[]);
+  const snapshot=()=>preservationFingerprint(sql,[victim]);
+  const original=snapshot();
+  tables.exposure.shift();tables.observation.shift();
+  assert.equal(snapshot(),original);
+  tables.observation.pop();
+  assert.notEqual(snapshot(),original);
+});

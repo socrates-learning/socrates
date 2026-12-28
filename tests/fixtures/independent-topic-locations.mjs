@@ -1,3 +1,4 @@
+import { beforeS9 } from './before-s9.mjs';
 import { releaseSource } from './release-source.mjs';
 import { readFileSync } from 'node:fs';
 import { createHash } from 'node:crypto';
@@ -7,6 +8,7 @@ import { createHash } from 'node:crypto';
 // Actual location behavior is exercised separately in JS, SQL and the browser.
 const proofs = JSON.parse(readFileSync(new URL('./independent-topic-locations-proof.json', import.meta.url)));
 export function projectIndependentTopicLocations(path, source) {
+  source = beforeS9(path, source);
   if (path === 'components/StudyPlanner.tsx') source = releaseSource('205e786', path, source);
   // Exact detachment integration only; live behavior is tested separately.
   if (path === 'components/CreatorStudioV2Client.tsx') {

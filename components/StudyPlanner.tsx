@@ -3039,7 +3039,15 @@ export function StudyPlanner({
               ) : null}
             />
             {statsTab === 'flagged' && userId && <StatsFlaggedReview key={`${userId}:${activeLibrary.id}`} ownerId={userId} libraryId={activeLibrary.id} />}
-            {statsTab === 'progress' && userId && <StudyGoals key={`${userId}:${activeLibrary.id}`} libraryId={activeLibrary.id} requestScope={userId} />}
+            {statsTab === 'progress' && userId && <StudyGoals key={`${userId}:${activeLibrary.id}`} libraryId={activeLibrary.id} requestScope={userId}
+              enter={id => {
+                if (studyModeOpenLock.current || studySessionCreatePromiseRef.current || isSaving) return;
+                studySessionIdRef.current = id;
+                void openStudyMode();
+              }}
+              ended={id => {
+                if (studySessionIdRef.current === id) studySessionIdRef.current = null;
+              }} />}
             </div>
           ) : (
             <>

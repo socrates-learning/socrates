@@ -42,7 +42,7 @@ async function mount(data = goalTopicTreeFixture()) {
   }};
   const { StudyGoals } = loadConceptModule('components/study-planner/StudyGoals.tsx', {
     react: React, 'react/jsx-runtime': jsx, '@/lib/supabase': { supabase }, '@/lib/study-goals': model,
-    './StudyAdvisor': { StudyAdvisor: () => null }, './StudyGoals.module.css': css, './StudyGoalTopicTree': tree,
+    './GoalSession': { GoalSession: () => null, Comparisons: () => null }, './StudyAdvisor': { StudyAdvisor: () => null }, './StudyGoals.module.css': css, './StudyGoalTopicTree': tree,
   });
   let root;
   async function open() {

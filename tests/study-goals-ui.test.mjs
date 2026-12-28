@@ -16,7 +16,7 @@ function setup(handler) {
   const css={__esModule:true,default:new Proxy({}, {get:(_o,k)=>k})};
   const tree=loadConceptModule('components/study-planner/StudyGoalTopicTree.tsx', {react:{useState:(...args)=>treeHooks.hooks.useState(...args)},'react/jsx-runtime':jsx,'@/lib/study-goals':model,'./StudyGoals.module.css':css});
   const rpc=(name,args)=>{calls.push({name,args:JSON.parse(JSON.stringify(args))}); return Promise.resolve(handler ? handler(name,args) : {data:data(),error:null});};
-  const {StudyGoals}=loadConceptModule('components/study-planner/StudyGoals.tsx', {react:hooks.hooks, 'react/jsx-runtime':jsx, '@/lib/supabase':{supabase:{rpc}}, '@/lib/study-goals':model, './StudyAdvisor':{StudyAdvisor() {}}, './StudyGoalTopicTree':tree, './StudyGoals.module.css':css});
+  const {StudyGoals}=loadConceptModule('components/study-planner/StudyGoals.tsx', {react:hooks.hooks, 'react/jsx-runtime':jsx, '@/lib/supabase':{supabase:{rpc}}, '@/lib/study-goals':model, './GoalSession':{GoalSession(){},Comparisons(){}}, './StudyAdvisor':{StudyAdvisor() {}}, './StudyGoalTopicTree':tree, './StudyGoals.module.css':css});
   const mountTree=n=>Array.isArray(n)?n.map(mountTree):n&&typeof n==='object'&&n.props
     ?n.type===tree.StudyGoalTopicTree?treeHooks.render(()=>tree.StudyGoalTopicTree(n.props)):{...n,props:{...n.props,children:mountTree(n.props.children)}}:n;
   const render=()=>{
@@ -80,7 +80,8 @@ test('empty/unavailable scopes do not present false completion; no topic selecti
 test('Stats integration is additive, lazy, Progress-only and remounts on actor or Library changes',()=>{
  const source=readFileSync(new URL('../components/StudyPlanner.tsx',import.meta.url),'utf8');
  assert.match(source,/const StudyGoals = dynamic\(\(\) => import\('\.\/study-planner\/StudyGoals'\)/);
- assert.ok(source.includes('{statsTab === \'progress\' && userId && <StudyGoals key={`${userId}:${activeLibrary.id}`} libraryId={activeLibrary.id} requestScope={userId} />}'));
+ assert.ok(source.includes('{statsTab === \'progress\' && userId && <StudyGoals key={`${userId}:${activeLibrary.id}`} libraryId={activeLibrary.id} requestScope={userId}\n              enter={id =>'));
+ assert.match(source,/studySessionIdRef\.current = id;\s+void openStudyMode\(\);/);
 });
 
 
@@ -92,4 +93,56 @@ test('a shared Topic goal saves only the chosen location, not every canonical ap
  await nodes(s.render()).find(n=>n.type==='form').props.onSubmit({preventDefault(){}});
  assert.deepEqual(s.calls[1].args.p_official_location_ids,['shared-alias']);
  assert.equal(s.calls[1].args.p_official_topic_ids,undefined);
+});
+
+function s9(component, rpc, overrides = {}) {
+  const hooks = hookHarness();
+  const view = loadConceptModule('components/study-planner/GoalSession.tsx', {
+    react:hooks.hooks,'react/jsx-runtime':jsx,'@/lib/supabase':{supabase:{rpc}},
+    './GoalSession.module.css':{__esModule:true,default:{}}
+  },{crypto:globalThis.crypto})[component];
+  const props={library:'library',goal, ...overrides};
+  const render = () => hooks.render(() => view(props));
+  return {render,async load(){render(); hooks.effects(); await settle();return render();}};
+}
+
+test('goal review recommends attention, excludes unavailable content and starts only the chosen scope once',async()=>{
+  const requests=[], entered=[];
+  const ui=s9('GoalSession',async(name,args)=>{
+    if(name==='goal_study_preview') return {data:{revision:2,deck:'deck',graph:'graph',topics:[
+      {key:'official:a',path:'A',items:3,attention:true,unseen:2},
+      {key:'official:b',path:'B',items:2,attention:false},
+      {key:'official:c',path:'C',items:0,attention:false}
+    ]}};
+    requests.push([name,args]);return {data:'session'};
+  },{enter:id=>entered.push(id)});
+  const choices=()=>nodes(ui.render()).filter(n=>n.type==='input');
+  const start=()=>nodes(ui.render()).find(n=>n.type==='button'&&text(n)==='Start Study').props;
+  await ui.load();
+  assert.deepEqual(choices().map(n=>n.props.checked),[true,false,false]);
+  assert.ok(choices()[2].props.disabled);
+  choices()[0].props.onChange({target:{checked:false}});
+  assert.ok(start().disabled);
+  choices()[1].props.onChange({target:{checked:true}});
+  const click=start().onClick;click();click();await settle();
+  assert.equal(requests.length,1);
+  assert.equal(requests[0][0],'begin_goal_study');
+  assert.deepEqual([...requests[0][1].p_keys],['official:b']);
+  assert.deepEqual(entered,['session']);
+});
+
+test('comparisons use only the current Library and omit suppressed measurements',async()=>{
+  const calls=[];
+  const ui=s9('Comparisons',async(name,args)=>{
+    calls.push([name,{...args}]);
+    return {data:[{name:'A',responses:25,coverage:[0,55]}]};
+  });
+  const panel=await ui.load();assert.equal(calls.length,0);
+  panel.props.onToggle({currentTarget:{open:true}});await settle();
+  assert.deepEqual(calls,[['study_comparisons',{p_library:'library'}]]);
+  const output=text(ui.render());
+  assert.match(output,/Coverage0%55%/);
+  assert.doesNotMatch(output,/Median attempts|Mastery/);
+  panel.props.onToggle({currentTarget:{open:false}});
+  assert.doesNotMatch(text(ui.render()),/55%/);
 });

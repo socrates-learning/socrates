@@ -4,15 +4,17 @@ import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { supabase } from '@/lib/supabase';
 import { goalDate, goalForecast, goalPercent, requireStudyGoals, topicKey, type StudyGoal, type StudyGoalsData } from '@/lib/study-goals';
 import styles from './StudyGoals.module.css';
+import { GoalSession, Comparisons } from './GoalSession';
 import { StudyAdvisor } from './StudyAdvisor';
 import { StudyGoalTopicTree } from './StudyGoalTopicTree';
 
-type Props = { libraryId: string; requestScope: string };
+type Props = { libraryId: string; requestScope: string; enter?: (id: string) => void; ended?: (id: string) => void };
 type Draft = { id: string | null; revision: number | null; name: string; deadline: string; objective: 'coverage' | 'mastery'; topics: string[] };
 const failureMessage = (reason: unknown, fallback: string) => reason && typeof reason === 'object' && 'message' in reason && typeof reason.message === 'string' ? reason.message : fallback;
 const emptyDraft = (): Draft => ({ id: null, revision: null, name: '', deadline: '', objective: 'coverage', topics: [] });
 
-export function StudyGoals({ libraryId, requestScope }: Props) {
+export function StudyGoals({ libraryId, requestScope, enter, ended }: Props) {
+  const [focus, setFocus] = useState<StudyGoal | null>(null);
   const [data, setData] = useState<StudyGoalsData | null>(null);
   const [error, setError] = useState('');
   const [notice, setNotice] = useState('');
@@ -137,12 +139,17 @@ export function StudyGoals({ libraryId, requestScope }: Props) {
           {forecast.perDay !== null ? <p>Plan for about <strong>{forecast.perDay} {goal.objective === 'coverage' ? (forecast.perDay === 1 ? 'Question / Card' : 'Questions / Cards') : (forecast.perDay === 1 ? 'Question' : 'Questions')} per day</strong> at your observed progress per response.{forecast.minutes !== null ? ` Estimated session time: about ${forecast.minutes} ${forecast.minutes === 1 ? 'minute' : 'minutes'} per day, including pauses.` : ' More completed sessions are needed to estimate daily study time.'}</p> : forecast.minimumPerDay !== null && goal.objective === 'coverage' ? <p>At least {forecast.minimumPerDay} not-yet-reviewed {forecast.minimumPerDay === 1 ? 'Question / Card per day is' : 'Questions / Cards per day are'} needed by the deadline. Repeat reviews may require more; there is not enough history to estimate that workload or time.</p> : <p>{forecast.daysLeft <= 0 ? 'The deadline has passed. This goal stays visible; you can set a new date.' : 'More study history is needed to estimate a daily workload and study time.'}</p>}
           <details className={styles.explanation}><summary>How estimates are calculated</summary><small>Estimates use up to 28 calendar days, including days off, and need at least 7 observed days, 3 study days, 10 responses and 3 {goal.objective === 'mastery' ? 'mastered Concepts first studied in that period' : 'newly reviewed items'}. {goal.objective === 'mastery' ? 'Older Concepts still count toward progress, but do not provide a known mastery completion date.' : 'Coverage pace counts first reviews, not repeat answers.'} Future content changes and learning pace can change the estimate.</small></details>
         </div>}
-        <div className={styles.actions}><button type="button" disabled={busy || loading || !!draft} onClick={() => edit(goal)}>Edit {goal.name}</button><button type="button" className={styles.danger} disabled={busy || loading || !!draft} onClick={() => setRemoveId(goal.id)}>Remove {goal.name}</button></div>
+        <div className={styles.actions}>
+          {enter && <button type="button" className={styles.primary} disabled={busy || loading || !!draft || !!removeId} onClick={() => setFocus(goal)}>Study this goal</button>}
+          <button type="button" disabled={busy || loading || !!draft} onClick={() => edit(goal)}>Edit {goal.name}</button><button type="button" className={styles.danger} disabled={busy || loading || !!draft} onClick={() => setRemoveId(goal.id)}>Remove {goal.name}</button></div>
         {removeId === goal.id && <div role="group" aria-label={`Remove ${goal.name}?`}><p>Remove this goal? Learning history will stay intact.</p><div className={styles.actions}><button type="button" className={styles.danger} disabled={busy} onClick={() => void remove(goal)}>Confirm removal</button><button type="button" disabled={busy} onClick={() => setRemoveId(null)}>Keep goal</button></div></div>}
       </article>;
     })}</div>
     <p className={styles.note}>Goals track available material in your chosen Topics without changing Study selections or sliders. Overlapping goals share progress; their daily targets are not additive.</p>
-  </section><StudyAdvisor libraryId={libraryId} requestScope={requestScope} goals={loading || error ? null : data} />
+  </section>
+    {enter && ended && <GoalSession key={focus?.id ?? 'active'} library={libraryId} goal={focus} enter={enter} ended={ended} close={() => setFocus(null)} />}
+    {enter && <Comparisons library={libraryId} />}
+    <StudyAdvisor libraryId={libraryId} requestScope={requestScope} goals={loading || error ? null : data} />
     {data && <p className={styles.updated}>Progress through {goalDate(data.today)} (UTC). Counts reflect current eligible material, deduplicated across shared Topic locations. <button type="button" disabled={busy || loading} onClick={() => void reload()}>Refresh progress</button></p>}
   </div>;
 }

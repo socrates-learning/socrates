@@ -1,0 +1,19 @@
+.dialog,.panel { background:var(--appearance-surface,#fff);color:var(--appearance-text,#08143b);border:1px solid var(--appearance-line,#c8cbd1);border-radius:14px;padding:clamp(14px,3vw,24px);box-sizing:border-box;min-width:0;overflow-wrap:anywhere; }
+.dialog { width:min(490px,94vw);max-height:88dvh;overflow:auto;margin:auto; }
+.dialog::backdrop {background:rgb(0 0 0 / 46%);}
+.dialog h3 {margin:0 0 10px;}
+.dialog p,.panel p,.options small {color:var(--appearance-muted,#515967);font-size:.925rem;line-height:1.5;}
+.options {max-height:38dvh;overflow:auto;}
+.options label {display:flex;gap:10px;padding:10px 4px;cursor:pointer;border-top:1px solid var(--appearance-line,#ccc);}
+.options input[type=checkbox] {flex:none;width:16px;height:16px;min-height:0;margin:3px 0 0;padding:0;}
+.options small {display:block;}
+.actions {display:flex;justify-content:flex-end;gap:8px;flex-wrap:wrap;margin-top:14px;}
+.actions button,.panel select {border-radius:8px;border:1px solid var(--appearance-line,#ccc);background:var(--appearance-surface,#fff);color:inherit;min-height:44px;padding:8px 14px;font:inherit;cursor:pointer;max-width:100%;}
+.actions button:last-child:not(:first-child) {background:var(--appearance-strong,#102d51);color:white;}
+.actions button:disabled {opacity:.55;cursor:default;}
+.panel summary {font-weight:650;cursor:pointer;}
+.panel select,.panel table {margin-top:14px;width:100%;}
+.panel table {font-size:.9rem;table-layout:fixed;border-collapse:collapse;}
+.panel th,.panel td {text-align:right;padding:8px 3px;border-bottom:1px solid var(--appearance-line,#ccc);}
+.panel th:first-child {width:45%;text-align:left;}
+.dialog :focus-visible,.panel :focus-visible {outline:2px solid var(--appearance-focus,#102d51);outline-offset:2px;}

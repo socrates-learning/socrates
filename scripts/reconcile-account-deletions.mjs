@@ -102,6 +102,15 @@ export function preservationFingerprint(sql, targets, tableDigests = false, attr
     }).sort();
     protectedRows.push([name, digest(JSON.stringify(normalized))]);
   }
+  // S9 holds contain no identities and must change on deletion. Preserve
+  // every other learner's measurements and the exact milestone policy.
+  if (sql("select exists(select from pg_tables where schemaname='peer_stats')") === 't') {
+    for (const name of ['exposure','observation','milestones']) {
+      const values = JSON.parse(sql(`select coalesce(json_agg(to_jsonb(t)),'[]') from peer_stats."${name}" t`));
+      const retained = values.filter(row => !ids.has(row.learner)).map(row => JSON.stringify(row)).sort();
+      protectedRows.push(['peer_stats.' + name, digest(JSON.stringify(retained))]);
+    }
+  }
   return tableDigests ? protectedRows : digest(JSON.stringify(protectedRows));
 }
 
@@ -155,6 +164,11 @@ async function reconcileLocked(env, checkpoint, directory) {
           execute format('select count(*) from public.%I where %I=$1',r.relname,r.attname) into n using ${literal(id)}::uuid;
           if n<>0 then raise exception 'Residual owner reference'; end if;
         end loop;
+        if exists(select from pg_tables where schemaname='peer_stats') then
+          if exists(select from peer_stats.exposure where learner=${literal(id)}::uuid)
+            or exists(select from peer_stats.observation where learner=${literal(id)}::uuid)
+          then raise exception 'Residual comparison evidence'; end if;
+        end if;
         if exists(select 1 from storage.objects where owner=${literal(id)}::uuid or owner_id=${literal(id)}) then raise exception 'Residual private Storage'; end if;
       end $verify$; select 'absent';`);
       if (!residual.endsWith('absent')) throw new Error('Personal-data absence is unverified');
