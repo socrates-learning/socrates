@@ -154,6 +154,7 @@ test('initial palette comes only from authenticated metadata and cannot grant au
     },
   };
   const { proxy } = loadConceptModule('proxy.ts', {
+    '@/lib/website-access': { websiteAccess: () => ({ open:false, published:false }), publicInformation: () => false },
     'next/server': { NextResponse: { next: value => response('next', value), redirect: value => response('redirect', value) } },
     '@supabase/ssr': { createServerClient: () => client },
     '@/lib/request-auth-context': loadMediaModule('lib/request-auth-context.ts'),

@@ -1,3 +1,4 @@
+import { publicInformation, websiteAccess } from '@/lib/website-access';
 import { NextRequest, NextResponse } from 'next/server';
 import { createServerClient } from '@supabase/ssr';
 import {
@@ -58,6 +59,12 @@ export async function proxy(request: NextRequest) {
   requestHeaders.set(REQUEST_ID_HEADER, requestId);
 
   function applyRefreshedCookies(response: NextResponse) {
+    if (pathname === '/' || pathname === '/website' || pathname.startsWith('/website/')) {
+      response.headers.set('Cache-Control', 'private, no-store');
+    }
+    if (!websiteAccess().published || !publicInformation(pathname)) {
+      response.headers.set('X-Robots-Tag', 'noindex, nofollow');
+    }
     const proxyTotalMs = performance.now() - proxyStartedAt;
     const totalEntry = { name: 'proxy_total', durationMs: proxyTotalMs };
 
@@ -81,6 +88,12 @@ export async function proxy(request: NextRequest) {
     return applyRefreshedCookies(
       NextResponse.next({ request: { headers: requestHeaders } })
     );
+  }
+
+  // The informational page reads only the verified navigation state.
+  if (publicInformation(pathname) && (request.method === 'GET' || request.method === 'HEAD')) {
+    requestHeaders.set('x-socrates-path', '/website');
+    return continueRequest();
   }
 
   // Media handlers independently verify authentication or the maintenance credential.
@@ -127,6 +140,11 @@ export async function proxy(request: NextRequest) {
   );
 
   if (!userId) {
+    if (pathname === '/' && websiteAccess().open && (request.method === 'GET' || request.method === 'HEAD')) {
+      const landing = request.nextUrl.clone();
+      landing.pathname = '/website';
+      return applyRefreshedCookies(NextResponse.redirect(landing));
+    }
     if (isPublicPath(pathname)) return continueRequest();
 
     const loginUrl = request.nextUrl.clone();

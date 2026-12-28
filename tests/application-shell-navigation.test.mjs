@@ -438,11 +438,11 @@ const applicationOnlyEntryIdentities = {
 for (const [path, expected] of Object.entries(applicationOnlyEntryIdentities)) test(`Production entrypoint/security remains byte-identical: ${path}`, () => {
   assert.equal(createHash('sha256').update(path.startsWith('lib/') ? releaseSource('01b5f89', path) : read(path)).digest('hex'), expected);
 });
-test('the private website does not change public routing or enable submissions', () => {
+test('historical preview remains protected and S10 has no submission endpoint', () => {
   assert.doesNotMatch(read('proxy.ts'), /website|isPublicWebsitePath/);
   assert.match(read('app/website/layout.tsx'), /await requireAdminWebsitePreview\(\)/);
   assert.match(read('app/website/page.tsx'), /await requireAdminWebsitePreview\(\)/);
-  assert.match(read('components/public-website/PublicInformationPage.tsx'), /await requireAdminWebsitePreview\(\)/);
+  assert.match(read('components/public-website/PublicInformationPage.tsx'), /await websiteViewer\(currentPage\)/);
   for (const path of ['app/api/contact', 'app/api/website', 'app/register']) {
     assert.equal(existsSync(new URL('../' + path, import.meta.url)), false, path);
   }

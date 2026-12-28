@@ -1,14 +1,14 @@
-import type { Metadata } from 'next';
+import { websiteMetadata } from '@/lib/public-website-metadata';
 import { BookOpen, Check, HeartHandshake, Info, ShieldCheck } from 'lucide-react';
 import PublicInformationPage from '@/components/public-website/PublicInformationPage';
 import { GetStartedButton } from '@/components/public-homepage/PublicWebsiteActions';
 import shared from '@/components/public-homepage/PublicHomepage.module.css';
 import styles from '@/components/public-website/PublicInformationPage.module.css';
 
-export const metadata: Metadata = { title: 'Planned Pricing | Socrates', description: 'Learn about the planned affordable, lifetime-access educational package model. Prices and purchases are not available yet.' };
+export const metadata = websiteMetadata('/website/pricing', 'Planned Pricing | Socrates', 'Learn about the planned affordable, lifetime-access educational package model. Prices and purchases are not available yet.');
 
 export default function PricingPage() {
-  return <PublicInformationPage currentPage="/website/pricing" eyebrow="Our planned approach to access" title="Learning with a longer horizon." introduction="We are planning affordable educational packages with lifetime access, so learners can keep returning to the subjects that matter to them.">
+  return <PublicInformationPage currentPage="/website/pricing" eyebrow="Our planned approach to access" title="Learning with a longer horizon." introduction="We are planning affordable educational packages with a one-time purchase and lifetime access, without a recurring subscription, so learners can keep returning to the subjects that matter to them.">
     <section className={styles.section} aria-labelledby="planned-access">
       <div className={styles.pricingPanel}>
         <div className={styles.pricingMain}><p className={styles.kicker}>Planned model · Not yet on sale</p><h2 id="planned-access">Educational packages.<br />Lifetime access.</h2><p>The intention is to offer access around educational Libraries and subject areas, with a clear explanation of what each package includes.</p><p>Affordability is a goal of this model. Final prices, package contents, and access terms have not been announced.</p></div>

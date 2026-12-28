@@ -1,6 +1,6 @@
 import Image from 'next/image';
 import type { ReactNode } from 'react';
-import { requireAdminWebsitePreview } from '@/lib/server-website-preview-access';
+import { websiteViewer } from '@/lib/server-website-preview-access';
 import type { PublicWebsitePath } from '@/lib/public-website-routes';
 import PublicNavigation from '@/components/public-homepage/PublicNavigation';
 import PublicFooter from '@/components/public-homepage/PublicFooter';
@@ -16,11 +16,11 @@ export default async function PublicInformationPage({ currentPage, eyebrow, titl
   children: ReactNode;
 }) {
   // Every informational page verifies access, even when a layout is reused.
-  await requireAdminWebsitePreview();
+  const authenticated = await websiteViewer(currentPage);
   return <div className={`${shared.page} ${styles.information}`}>
     <PublicWebsiteActions>
       <a className={shared.skipLink} href="#main-content">Skip to content</a>
-      <PublicNavigation authenticated currentPage={currentPage} />
+      <PublicNavigation authenticated={authenticated} currentPage={currentPage} />
       <main id="main-content">
         <section className={styles.hero} aria-labelledby="public-page-title">
           <Image src="/images/socrates-header-mountains.jpg" alt="" fill priority sizes="100vw" className={styles.mountains} />

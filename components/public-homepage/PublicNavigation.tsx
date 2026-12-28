@@ -3,7 +3,7 @@
 import Image from 'next/image';
 import { Menu, X } from 'lucide-react';
 import { useRef, useState } from 'react';
-import { publicWebsiteNavigation, type PublicWebsitePath } from '@/lib/public-website-routes';
+import { footerNavigation, publicWebsiteNavigation, type PublicWebsitePath } from '@/lib/public-website-routes';
 import { GetStartedButton } from './PublicWebsiteActions';
 import styles from './PublicHomepage.module.css';
 
@@ -15,7 +15,7 @@ export function PublicBrand({ footer = false }: { footer?: boolean }) {
 }
 
 export function PublicFooterNavigation({ currentPage = '/website' }: { currentPage?: PublicWebsitePath }) {
-  return <nav aria-label="Footer">{publicWebsiteNavigation.map(item =>
+  return <nav aria-label="Footer">{footerNavigation.map(item =>
     <a key={item.label} href={item.href} aria-current={item.href === currentPage ? 'page' : undefined}>{item.label}</a>)}</nav>;
 }
 

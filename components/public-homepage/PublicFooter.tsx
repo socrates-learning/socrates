@@ -1,5 +1,5 @@
 import { PublicBrand, PublicFooterNavigation } from './PublicNavigation';
-import type { PublicWebsitePath } from '@/lib/public-website-routes';
+import { policyNavigation, type PublicWebsitePath } from '@/lib/public-website-routes';
 import styles from './PublicHomepage.module.css';
 
 function SocialMark({ name }: { name: string }) {
@@ -20,7 +20,7 @@ export default function PublicFooter({ currentPage = '/website' }: { currentPage
         <div className={styles.footerTop}><PublicBrand footer /><PublicFooterNavigation currentPage={currentPage} />
           <div className={styles.socials} aria-label="Social channels — links not yet available">{['Facebook', 'X', 'YouTube', 'Instagram', 'LinkedIn'].map(label => <span key={label} role="img" aria-label={`${label}: link not available yet`} title={`${label} link not available yet`}><SocialMark name={label} /></span>)}</div>
         </div>
-        <div className={styles.footerBottom}><small>© {new Date().getFullYear()} Socrates. All rights reserved.</small><div aria-label="Legal information">{['Privacy', 'Terms', 'Cookies'].map(label => <span key={label} aria-disabled="true" title={`${label} information is not published yet.`}>{label}</span>)}</div></div>
+        <div className={styles.footerBottom}><small>© {new Date().getFullYear()} Socrates. All rights reserved.</small><div aria-label="Legal information">{policyNavigation.map(({ label, href }) => <a key={href} href={href} aria-current={currentPage === href ? 'page' : undefined}>{label}</a>)}</div></div>
       </div>
     </footer>;
 }
