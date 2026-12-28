@@ -16,6 +16,7 @@ export function AdminInbox({ onNavigationBlocked }: { onNavigationBlocked: () =>
   const [selectedId, setSelectedId] = useState('');
   const [drafts, setDrafts] = useState<Record<string, InboxDraft>>({});
   const [replies, setReplies] = useState<Record<string, { body: string; key: string; revision: string }>>({});
+  const [trial, setTrial] = useState<{ thread: string; active: boolean; alerts: boolean } | null>(null);
   const [alerts, setAlerts] = useState(false);
   const [onlyUnread, setOnlyUnread] = useState(false);
   const [query, setQuery] = useState('');
@@ -58,14 +59,17 @@ export function AdminInbox({ onNavigationBlocked }: { onNavigationBlocked: () =>
       setReplies(current => Object.fromEntries(Object.entries(current).filter(([id]) => data.some(m => m.id === id && m.can_reply))));
       if (typeof supabase.rpc === 'function') {
         void supabase.rpc('inbox_summary').abortSignal(controller.signal).then(({data: summary}) => {
-          if (!controller.signal.aborted && summary) setAlerts(summary.alerts);
+          if (!controller.signal.aborted && summary) {
+            setAlerts(summary.alerts);
+            setTrial(summary.trial_thread ? { thread: summary.trial_thread, active: summary.trial_active, alerts: summary.trial_alerts } : null);
+          }
         });
       }
       setSelectedId(current => data.some(m => m.id === current) ? current : data.find(m => !m.unread)?.id ?? '');
     } catch (failure) {
       if (controller.signal.aborted) return;
       setError(inboxError(failure));
-      if (accessDenied(failure)) { setMessages([]); setDrafts({}); setReplies({}); setAlerts(false); }
+      if (accessDenied(failure)) { setMessages([]); setDrafts({}); setReplies({}); setAlerts(false); setTrial(null); }
     } finally { if (!controller.signal.aborted) { fetching.current = false; setLoading(false); } }
   }, []);
 
@@ -76,7 +80,7 @@ export function AdminInbox({ onNavigationBlocked }: { onNavigationBlocked: () =>
       const nextId = session?.user.id;
       if (event === 'SIGNED_OUT' || (userId !== undefined && userId !== nextId)) {
         invalidate(); saving.current = false;
-        setMessages([]); setDrafts({}); setReplies({}); setAlerts(false); setSelectedId(''); setLoading(false); setBusy(false);
+        setMessages([]); setDrafts({}); setReplies({}); setAlerts(false); setTrial(null); setSelectedId(''); setLoading(false); setBusy(false);
         deleteDialog.current?.close(); setDeleteTarget(null); setDeleting(false); setDeleteError(''); setDeletedNotice('');
         setError('Your session changed. Reload the page to verify Admin access.');
       }
@@ -144,7 +148,7 @@ export function AdminInbox({ onNavigationBlocked }: { onNavigationBlocked: () =>
     } catch (failure) {
       if (version !== epoch.current) return;
       setError(inboxError(failure));
-      if (accessDenied(failure)) { setMessages([]); setDrafts({}); setReplies({}); setAlerts(false); }
+      if (accessDenied(failure)) { setMessages([]); setDrafts({}); setReplies({}); setAlerts(false); setTrial(null); }
     } finally { if (version === epoch.current) { saving.current = false; setBusy(false); } }
   }
 
@@ -219,7 +223,7 @@ export function AdminInbox({ onNavigationBlocked }: { onNavigationBlocked: () =>
       setDeleteError(inboxDeletionError(failure));
       if (accessDenied(failure)) {
         deleteDialog.current?.close(); setDeleteTarget(null);
-        setMessages([]); setDrafts({}); setReplies({}); setAlerts(false); setSelectedId(''); setError(inboxError(failure));
+        setMessages([]); setDrafts({}); setReplies({}); setAlerts(false); setTrial(null); setSelectedId(''); setError(inboxError(failure));
       }
     } finally {
       if (version === epoch.current) { saving.current = false; setBusy(false); setDeleting(false); }
@@ -227,7 +231,7 @@ export function AdminInbox({ onNavigationBlocked }: { onNavigationBlocked: () =>
   }
 
   return <div className={styles.inbox}>
-    <p className={styles.demoNotice}><Info aria-hidden="true" /><span><strong>Private Admin Inbox.</strong> Email simulation only. No external mail is sent.</span></p>
+    <p className={styles.demoNotice}><Info aria-hidden="true" /><span><strong>Private Admin Inbox.</strong> {trial ? (trial.active ? 'External test email is limited to the approved conversation.' : 'External email test stopped.') : 'Email simulation only. No external mail is sent.'}</span></p>
     {error && <p className={styles.status} role="alert">{error}</p>}
     {deletedNotice && <p className={styles.status} role="status">{deletedNotice}</p>}
     <div className={styles.inboxColumns}>
@@ -248,7 +252,7 @@ export function AdminInbox({ onNavigationBlocked }: { onNavigationBlocked: () =>
         const result = await supabase.rpc('inbox_alerts', { p_enabled: enabled });
         if (version !== epoch.current) return;
         if (result.error) setError(inboxError(result.error)); else setAlerts(enabled);
-      }} /> Email alerts (simulated)</label>
+      }} /> Email alerts ({trial ? (trial.active && trial.alerts ? 'test' : 'paused') : 'simulated'})</label>
     </div>
         <p className={styles.resultCount} role="status">{loading ? 'Loading messages…' : `${filtered.length} ${filtered.length === 1 ? 'message' : 'messages'}`}</p>
         <div className={styles.messageList}>
@@ -275,7 +279,7 @@ export function AdminInbox({ onNavigationBlocked }: { onNavigationBlocked: () =>
             {selected.history?.map(item => <article className={styles.entry} key={item.id} data-direction={item.direction}>
               <strong>{item.direction === 'out' ? 'Socrates' : 'User'}</strong> · {dateLabel(item.at,true)} UTC
               <p>{item.body}</p>
-              {item.direction === 'out' && <small>Simulated · {item.state}</small>}
+              {item.direction === 'out' && <small>{trial?.thread === selected.id ? 'Test email' : 'Simulated'} · {item.state}</small>}
               {item.state === 'failed' && <button type="button" className={styles.secondary} disabled={busy} onClick={() => void send(item.id)}>Retry</button>}
             </article>)}
             {selected.can_reply ? <section className={styles.compose}>

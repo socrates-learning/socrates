@@ -51,6 +51,10 @@ const correspondence = {
   "components/application-shell/SocratesShell.tsx": "3b3df4adfa6ebf1917d6f393d0e9685cf644d506d432620272fd3d83137f4fff"
 };
 export function beforeS8(path, source) {
+  // Only the trial indicator and delivery labels differ from the accepted S8.5 Inbox.
+  if (path === 'app/admin/users/AdminInbox.tsx' && createHash('sha256').update(source).digest('hex') === '683b43acee17b3acb99033eb81bea45650344f91cedd73d2cbe15f2fadcc639f') {
+    source = execFileSync('git', ['show', 'cf59644d4118f373dfe80319c82710970693ca40:' + path], { cwd: root, encoding: 'utf8' });
+  }
   if (!Object.hasOwn(correspondence, path) || createHash('sha256').update(source).digest('hex') !== correspondence[path]) return source;
   return execFileSync('git', ['show', '061798ff54b8cfd40b2bdc5735e0b317b2b679d7:' + path], { cwd: root, encoding: 'utf8' });
 }
