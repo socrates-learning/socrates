@@ -30,7 +30,25 @@ export const styled = [
   'components/study-planner/StatsProgress.module.css', 'components/study-planner/StudyModeStyles.tsx',
 ];
 
+// Only historical projections use the pre-S6 files. Runtime tests use live source.
+const s6Presentation = {
+  // Additional Admin tab, keyboard navigation and direct URL. Live behavior tested in admin-sunrise.
+  'app/admin/users/AdminWorkspace.tsx': 'bc7ef798cdfc587295c5078d63c2f3a8a0959282819540b655b547c1225adc06',
+  'components/CreatorStudioV2Client.tsx': 'a1a268dac55835cc9076a9c62bfae5b5a9a33ab0fc941f4c8ae12b9c913bb9b0',
+  'components/StudyCreatorFlaggedBrowser.tsx': 'b34309ed247864c2c1b078db8580dcf4bbdc8ed5f40f7b49a4f98bfd9706f02a',
+  'components/creator/CreatorQuestionSearchPanel.tsx': '2a9bacac9634e1a72cf5fbecd3153155ac87af7fd45bfbe7a707ba12f1389c79',
+  'components/SocratesStudyCreatorBrowser.tsx': '6cfbf062b8d3105ce3207940805e332ff1db2cb67a3d82253e50047ffa87e35f',
+  'components/ArticleEditorClient.tsx': '675c83de227a5081528432d673e6033486f6d2bf603732a3d32b83b5371d4480',
+};
+export function beforeS6(path, source) {
+  if (!Object.hasOwn(s6Presentation, path)) return source;
+  const baseline = execFileSync('git', ['show', 'd04dd41026d8767b40fc43597dbfeae4aa56fa2b:' + path], { cwd: root, encoding: 'utf8' });
+  if (createHash('sha256').update(source).digest('hex') !== s6Presentation[path]) return source;
+  return baseline;
+}
+
 export function beforeThemes(path, source) {
+  source = beforeS6(path, source);
   if (!Object.hasOwn(changes, path) && !styled.includes(path)) return source;
   const baseline = execFileSync('git', ['show', checkpoint + ':' + path], { cwd: root, encoding: 'utf8' });
   if (styled.includes(path)) {

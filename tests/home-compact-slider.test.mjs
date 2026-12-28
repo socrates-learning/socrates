@@ -158,3 +158,16 @@ for(const name of ['Branch A','Leaf A','Nested A','Deep A']) test(`${name}: chec
  assert.deepEqual(f.writes,[['selection',name,false,`location:${name}`],['selection',name,true,`location:${name}`]]);
  assert.equal(JSON.stringify(settings.unified_deck_settings.topic_preference_state.values),before);
 });
+
+export function touchPreference(group, settings) {
+ const f=fixture(group,settings);
+ const event={pointerType:'touch',pointerId:2,currentTarget:{value:'67'}};
+ sliders(f)[0].props.onPointerDown(event);
+ for (const value of ['51','73','67']) sliders(f)[0].props.onChange({target:{value}});
+ assert.deepEqual(f.writes,[]);
+ sliders(f)[0].props.onPointerUp(event);
+ sliders(f)[0].props.onBlur(event);
+ assert.deepEqual(f.writes,[['preference',group.id,67]]);
+ return f.writes[0][2];
+}
+test('touch drag and blur commit the final balance exactly once',()=>touchPreference(root));

@@ -21,7 +21,7 @@ const searchSource = readFileSync(new URL('../components/creator/CreatorQuestion
 test('Search tab exposes the required Library-wide filters', () => {
   assert.match(searchSource, /Library Question Search/);
   assert.match(searchSource, />Question text</);
-  assert.match(searchSource, />Difficulty</);
+  assert.doesNotMatch(searchSource, />Difficulty</);
   assert.match(searchSource, />Primary Testing Angle</);
   assert.match(searchSource, />Additional Testing Angle</);
   assert.match(searchSource, />Primary Concept</);

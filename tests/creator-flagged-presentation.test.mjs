@@ -108,7 +108,7 @@ test('navy Details keep every field, interpretation, Front media hint and exact 
   assert.equal(nodes(tree).some(n => n.props?.surface === 'answer'), false);
   assert.match(text(tree), /Preserved note with Unicode — café/);
   assert.ok(text(tree).includes(new Date(flags[0].created_at).toLocaleString()));
-  assert.match(text(byPart(tree, 'metadata')[0]), /medium.*General Understanding/);
+  assert.match(text(byPart(tree, 'metadata')[0]), /General Understanding/);
   assert.doesNotMatch(text(tree), /All \(|Questions \(|Cards \(|Next page|Previous page|Tags/);
   assert.equal(button(tree, 'Edit Question').props.type, 'button'); button(tree, 'Edit Question').props.onClick();
   assert.deepEqual(h.opened, [['q1', 'concept1']]); assert.equal(h.writes.length, 0);

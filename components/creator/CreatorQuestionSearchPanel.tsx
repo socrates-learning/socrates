@@ -7,7 +7,6 @@ import { createCreatorEntityKey } from '@/lib/creator-entity-contracts';
 import type { ExistingQuestion, QuestionSearchFilters, QuestionSearchCursor } from '../CreatorStudioV2Client';
 import styles from '../CreatorStudioV2Client.module.css';
 
-type QuestionDifficulty = QuestionSearchFilters['difficulty'];
 type LifecycleStatus = QuestionSearchFilters['status'];
 
 type Props = {
@@ -98,25 +97,6 @@ export function CreatorQuestionSearchPanel({
         </label>
 
         <div className={styles.questionSearchFilters}>
-          <label>
-            <span>Difficulty</span>
-            <select
-              name="question-search-difficulty"
-              value={questionSearchFilters.difficulty}
-              onChange={(event) =>
-                updateQuestionSearchFilter(
-                  'difficulty',
-                  event.target.value as '' | QuestionDifficulty
-                )
-              }
-            >
-              <option value="">All difficulties</option>
-              <option value="easy">Easy</option>
-              <option value="medium">Medium</option>
-              <option value="hard">Hard</option>
-            </select>
-          </label>
-
           <label>
             <span>Primary Testing Angle</span>
             <input
@@ -351,7 +331,6 @@ export function CreatorQuestionSearchPanel({
                 </span>
                 <span className={styles.questionSearchMetadata}>
                   <span>{question.status || 'Lifecycle · N/A'}</span>
-                  <span>{question.difficulty || 'Difficulty · N/A'}</span>
                   {question.conceptId && <span>
                     Primary Concept: {question.primaryConceptName}
                   </span>}

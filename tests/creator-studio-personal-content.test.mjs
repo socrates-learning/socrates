@@ -218,8 +218,8 @@ test('personal Concept and Card reuse the existing Content and Questions workspa
 test('creation destination is role-derived and personal unsupported metadata is never fabricated', () => {
   assert.doesNotMatch(creatorSource, /Create in|Mine \(Personal\)|Socrates \(Official\)/);
   assert.match(creatorSource, /creatorCapabilities.subject.role === 'admin' \? 'official' : 'personal'/);
-  assert.match(creatorSource, /Difficulty, Testing Angles, relationships, lifecycle, Tags, and version controls · Not applicable/);
-  assert.match(creatorSource, /Difficulty · N\/A · Testing Angle · N\/A/);
+  assert.match(creatorSource, /Testing Angles, relationships, lifecycle, Tags, and version controls · Not applicable/);
+  assert.match(creatorSource, /Testing Angle · N\/A/);
   assert.match(creatorSource, /filters\.difficulty[\s\S]*filters\.tagId[\s\S]*return \[\]/);
   assert.doesNotMatch(creatorSource, /personal[^\n]{0,80}save_concept_with_prerequisites/i);
   assert.doesNotMatch(creatorSource, /personal[^\n]{0,80}save_question_with_relationships_v2/i);

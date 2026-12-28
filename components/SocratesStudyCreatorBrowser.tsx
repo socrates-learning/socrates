@@ -870,7 +870,6 @@ export function SocratesStudyCreatorBrowser({
                   <div>
                     <strong>{questionMarkdownSummary(question.prompt, question.prompt_format)}</strong>
                     <small>
-                      {question.difficulty ?? 'Unspecified difficulty'} ·{' '}
                       {question.testing_angle ?? 'General'}
                     </small>
                   </div>
@@ -950,10 +949,6 @@ export function SocratesStudyCreatorBrowser({
           <div>
             <span>Official Concept</span>
             <strong>{concept.name}</strong>
-          </div>
-          <div>
-            <span>Difficulty</span>
-            <strong>{question.difficulty ?? 'Not specified'}</strong>
           </div>
           <div>
             <span>Testing Angle</span>

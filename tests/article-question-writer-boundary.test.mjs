@@ -57,3 +57,11 @@ test('unsupported converted Question shapes remain read-only without a misleadin
   const tree = h.render().renderQuestionEditor(record, conceptLink);
   assert.equal(nodes(tree).filter(n => n.type === 'a').length, 0); assert.match(text(tree), /shape is read-only/); assert.equal(h.calls.length, 0);
 });
+
+for (const difficulty of ['easy', 'hard']) test('Article preserves historical ' + difficulty + ' on save', async () => {
+  const record = { ...question(), difficulty };
+  const h = loaded(record);
+  h.render().updateQuestionForm(record.id, f => ({ ...f, prompt: 'Edited wording' }));
+  await h.render().saveQuestion(record.id);
+  assert.equal(h.calls[0].payload.p_difficulty, difficulty);
+});

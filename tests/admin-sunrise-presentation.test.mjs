@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import { readBeforeThemes as readFileSync } from './fixtures/before-themes.mjs';
 import { createHash } from 'node:crypto';
+import { readFileSync as liveRead } from 'node:fs';
 import vm from 'node:vm';
 import ts from 'typescript';
 import { projectAdminPresentation } from './fixtures/admin-sunrise.mjs';
@@ -20,6 +21,7 @@ const nodes = n => Array.isArray(n) ? n.flatMap(nodes) : n?.props ? [n, ...nodes
 function compile(source, modules) {
   const exports = {};
   vm.runInNewContext(ts.transpileModule(source, { compilerOptions: { module: ts.ModuleKind.CommonJS, jsx: ts.JsxEmit.ReactJSX } }).outputText, {
+    window: { location: { pathname: '/admin/users' }, history: { replaceState() {} } },
     exports, require: name => { assert.ok(name in modules, name); return modules[name]; },
   });
   return exports;
@@ -67,9 +69,12 @@ test('exact approved role guard and controlled selector preserve existing RPC an
 
 test('Admin workspace starts with User Management and supports keyboard tab switching', () => {
   const state = []; let cursor = 0, focused;
-  const Workspace = compile(read('app/admin/users/AdminWorkspace.tsx'), {
+  const Workspace = compile(liveRead(new URL('../app/admin/users/AdminWorkspace.tsx', import.meta.url), 'utf8'), {
+    'next/navigation': { usePathname: () => '/admin/users' },
+    '../concept-quality/ConceptQuality': { ConceptQuality: 'Quality' },
+    '../concept-quality/quality.module.css': { default: {}, __esModule: true },
     ...runtime, react: { useCallback: fn => fn, useState: initial => { const i = cursor++; if (!(i in state)) state[i] = initial; return [state[i], value => { state[i] = value; }]; } },
-    'lucide-react': { Mail: 'mail', Users: 'users' },
+    'lucide-react': { ChartColumn: 'chart', Mail: 'mail', Users: 'users' },
     './AdminInbox': { AdminInbox: 'Inbox' },
     './AdminUsers.module.css': { default: {}, __esModule: true },
   }).AdminWorkspace;
@@ -83,6 +88,16 @@ test('Admin workspace starts with User Management and supports keyboard tab swit
   assert.equal(tree.find(n => n.props.id === 'admin-tab-inbox').props.tabIndex, 0);
   assert.equal(tree.find(n => n.props.id === 'admin-panel-users').props.hidden, true);
   assert.equal(tree.find(n => n.props.id === 'admin-panel-inbox').props.hidden, false);
+  for (const [from, key, to] of [['inbox','ArrowRight','quality'], ['quality','ArrowRight','users'],
+    ['users','ArrowLeft','quality'], ['quality','Home','users'], ['users','End','quality']]) {
+    tree.find(n => n.props.id === 'admin-tab-' + from).props.onKeyDown({ key, preventDefault() {},
+      currentTarget: { parentElement: { querySelector: selector => ({ focus: () => { focused = selector; } }) } } });
+    tree = render();
+    assert.equal(focused, '#admin-tab-' + to);
+    assert.equal(tree.find(n => n.props.id === 'admin-panel-' + to).props.hidden, false);
+    assert.ok(tree.some(n => n.type === 'Inbox'));
+    assert.equal(tree.some(n => n.type === 'Quality'), to === 'quality');
+  }
 });
 
 // Persistent Inbox behavior is covered in admin-inbox-ui.test.mjs.

@@ -376,7 +376,7 @@ export default async function ConceptPage({
               </h2>
               <p className="muted">
                 {concept.concept_type} · {concept.importance} importance ·{' '}
-                {concept.difficulty} · {concept.estimated_time}
+                {concept.estimated_time}
               </p>
             </div>
 

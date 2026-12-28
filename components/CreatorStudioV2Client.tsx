@@ -9313,7 +9313,7 @@ export function CreatorStudioV2Client({
                     <p>Use the Question, Answer, and optional Source fields.</p>
                   </div>
                   <p className={styles.notApplicableMetadata}>
-                    Difficulty, Testing Angles, relationships, lifecycle, Tags, and version controls · Not applicable
+                    Testing Angles, relationships, lifecycle, Tags, and version controls · Not applicable
                   </p>
                 </section>
               )}
@@ -9361,8 +9361,8 @@ export function CreatorStudioV2Client({
                               </span>
                               <small className={styles.questionListMetadata}>
                                 {question.source === 'official'
-                                  ? `${question.difficulty} · ${testingAngleLabel(question.testingAngle || '')} · ${question.status} · ${question.conceptId === questionConceptId ? 'Primary Question' : 'Related Question'}`
-                                  : 'Difficulty · N/A · Testing Angle · N/A'}
+                                  ? `${testingAngleLabel(question.testingAngle || '')} · ${question.status} · ${question.conceptId === questionConceptId ? 'Primary Question' : 'Related Question'}`
+                                  : 'Testing Angle · N/A'}
                                 {' · Concept: '}{question.primaryConceptName}
                               </small>
                             </button>

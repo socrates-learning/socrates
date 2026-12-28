@@ -6,7 +6,7 @@ import ts from 'typescript';
 import { questionMarkdown } from './creator-role-workspaces.mjs';
 
 export const source = readFileSync(new URL('../../components/ArticleEditorClient.tsx', import.meta.url), 'utf8');
-export const question = (overrides = {}) => ({ id: 'question', concept_id: 'concept', question_type: 'short_answer', prompt: '**literal**', explanation: 'Explanation', status: 'published', sort_order: 3,
+export const question = (overrides = {}) => ({ id: 'question', concept_id: 'concept', question_type: 'short_answer', prompt: '**literal**', explanation: 'Explanation', difficulty: 'medium', status: 'published', sort_order: 3,
   review_article_concept_id: 'link', current_version_id: 'version-1', updated_at: '2026-10-03T12:00:00Z', prompt_format: 'legacy',
   question_options: [], question_accepted_answers: [{ id: 'answer', answer_text: '1. literal', answer_format: 'legacy', sort_order: 0 }], question_sources: [], question_tags: [{ tag_id: 'tag' }], ...overrides });
 export const conceptLink = { id: 'link', concept_id: 'concept', role: 'core', section_anchor: null, concept: { id: 'concept', name: 'ZZ Synthetic Concept', status: 'published', summary: null, concept_type: null } };

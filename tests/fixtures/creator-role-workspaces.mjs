@@ -1,3 +1,4 @@
+import { readFileSync as liveRead } from 'node:fs';
 import { graphFromTree, projectSharedTopicSource } from './shared-topic-branches.mjs';
 import * as topicGraphModule from '../../lib/topic-placement-graph.ts';
 import * as officialFormat from '../../lib/official-content-format.ts';
@@ -556,7 +557,7 @@ const searchPanelContext = { exports: {}, require(name) {
   if (name === '../CreatorStudioV2Client.module.css') return { __esModule: true, default: new Proxy({}, {get: (_, key) => String(key)}) };
   throw new Error(`Unexpected Search dependency: ${name}`);
 } };
-vm.runInNewContext(ts.transpileModule(readFileSync(new URL('../../components/creator/CreatorQuestionSearchPanel.tsx', import.meta.url), 'utf8'), {compilerOptions:{module:ts.ModuleKind.CommonJS,jsx:ts.JsxEmit.ReactJSX}}).outputText, searchPanelContext);
+vm.runInNewContext(ts.transpileModule(liveRead(new URL('../../components/creator/CreatorQuestionSearchPanel.tsx', import.meta.url), 'utf8'), {compilerOptions:{module:ts.ModuleKind.CommonJS,jsx:ts.JsxEmit.ReactJSX}}).outputText, searchPanelContext);
 export const CreatorQuestionSearchPanel = searchPanelContext.exports.CreatorQuestionSearchPanel;
 
 // Exact format-aware transaction fixture. The envelope remains visible to every

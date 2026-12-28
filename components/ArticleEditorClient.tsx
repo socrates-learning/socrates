@@ -93,6 +93,7 @@ type QuestionSourceLink = {
 };
 
 type QuestionRecord = {
+  difficulty: string;
   prompt_format?: OfficialContentFormat;
   current_version_id?: string | null;
   updated_at?: string | null;
@@ -127,6 +128,7 @@ type QuestionAnswerForm = {
 };
 
 type QuestionForm = {
+  difficulty: string;
   prompt_format: OfficialContentFormat;
   current_version_id: string | null;
   updated_at: string | null;
@@ -391,6 +393,7 @@ function normalizeJoinedConcept(row: {
 }
 
 function normalizeQuestion(row: {
+  difficulty: string;
   prompt_format?: OfficialContentFormat;
   current_version_id?: string | null;
   updated_at?: string | null;
@@ -460,6 +463,7 @@ function normalizeQuestion(row: {
     current_version_id: row.current_version_id || null,
     updated_at: row.updated_at || null,
     concept_id: row.concept_id,
+    difficulty: row.difficulty,
     question_type: normalizeQuestionType(row.question_type),
     prompt: row.prompt,
     explanation: row.explanation,
@@ -514,6 +518,7 @@ function createQuestionForm(
     updated_at: question.updated_at || null,
     isNew,
     concept_id: question.concept_id,
+    difficulty: question.difficulty,
     question_type: question.question_type,
     prompt: question.prompt,
     explanation: question.explanation || '',
@@ -737,6 +742,7 @@ export function ArticleEditorClient({
           id,
           concept_id,
           question_type,
+          difficulty,
           prompt_format,
           current_version_id,
           updated_at,
@@ -853,6 +859,7 @@ export function ArticleEditorClient({
         id,
         concept_id,
         question_type,
+        difficulty,
         prompt_format,
         current_version_id,
         updated_at,
@@ -978,6 +985,7 @@ export function ArticleEditorClient({
     const question: QuestionRecord = {
       id: tempId,
       concept_id: conceptLink.concept_id,
+      difficulty: 'medium',
       question_type: questionType,
       prompt: '',
       explanation: '',
@@ -1130,7 +1138,7 @@ export function ArticleEditorClient({
         p_status: form.status,
         p_review_article_concept_id: form.review_article_concept_id || null,
         p_sort_order: form.sort_order,
-        p_difficulty: 'medium',
+        p_difficulty: form.isNew ? 'medium' : form.difficulty,
         p_testing_angle: 'General Understanding',
         p_accepted_answers: isShortAnswer ? acceptedAnswersPayload(form) : [],
         p_options: isShortAnswer ? [] : questionOptionsPayload(form),

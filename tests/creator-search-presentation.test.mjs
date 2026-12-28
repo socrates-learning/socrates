@@ -103,10 +103,10 @@ test('all earlier workspace styles stay byte-exact and only Search receives resp
   assert.doesNotMatch(added, /(?:html|body|:root|\.questionDesign|\.tagManagerDesign|\.contentDesign|\.flaggedDesign)\s*[,{]|position:\s*fixed/);
 });
 
-test('eight existing native filters keep their exact values and parent-owned update callbacks', () => {
+test('seven retained native filters keep their exact values and parent-owned update callbacks', () => {
   const filters = { text: ' Île %_ ', difficulty: 'hard', primaryTestingAngle: 'Former practice name', additionalTestingAngle: 'Custom angle', primaryConceptId: 'primary', relatedConceptId: 'related', status: 'archived', tagId: 'tag1' };
   const h = render({ questionSearchFilters: filters });
-  const names = [['text', 'text', 'input'], ['difficulty', 'difficulty', 'select'], ['primary-angle', 'primaryTestingAngle', 'input'], ['additional-angle', 'additionalTestingAngle', 'input'], ['primary-concept', 'primaryConceptId', 'select'], ['related-concept', 'relatedConceptId', 'select'], ['status', 'status', 'select'], ['tag', 'tagId', 'select']];
+  const names = [['text', 'text', 'input'], ['primary-angle', 'primaryTestingAngle', 'input'], ['additional-angle', 'additionalTestingAngle', 'input'], ['primary-concept', 'primaryConceptId', 'select'], ['related-concept', 'relatedConceptId', 'select'], ['status', 'status', 'select'], ['tag', 'tagId', 'select']];
   for (const [suffix, key, type] of names) {
     const field = nodes(h.tree).find(n => n.props?.name === `question-search-${suffix}`);
     assert.ok(field, key); assert.equal(field.type, type); assert.equal(field.props.value, filters[key]);
@@ -114,7 +114,7 @@ test('eight existing native filters keep their exact values and parent-owned upd
     field.props.onChange({ target: { value: `unchanged-${key}` } });
     assert.deepEqual(h.events.at(-1), ['filter', key, `unchanged-${key}`]);
   }
-  assert.equal(nodes(h.tree).filter(n => n.type === 'input' || n.type === 'select').length, 8);
+  assert.equal(nodes(h.tree).filter(n => n.type === 'input' || n.type === 'select').length, 7); assert.equal(nodes(h.tree).some(n => n.props?.name === 'question-search-difficulty'), false);
 });
 
 test('Testing Angle datalists and complete Tag metadata keep historical and archived values selectable', () => {
@@ -168,9 +168,9 @@ test('official summaries retain format interpretation while personal Cards retai
 test('all current metadata and applied-filter matches remain visible without new retrieval or hidden more controls', () => {
   const h = render({ appliedQuestionSearchFilters: { ...emptyFilters, primaryConceptId: 'primary', relatedConceptId: 'related', primaryTestingAngle: 'Applied Practice', additionalTestingAngle: 'General Understanding' } });
   const row = resultButtons(h.tree)[0]; const content = normalize(row);
-  for (const expected of ['published', 'medium', 'Primary Concept: Primary Concept', 'Primary Angle: Applied Practice', 'Related: Related Concept', 'Additional: General Understanding', 'Tags: Existing Tag (Archived)', 'Primary Concept match', 'Related Concept match', 'Primary Angle match', 'Additional Angle match']) assert.ok(content.includes(expected), expected);
+  for (const expected of ['published',  'Primary Concept: Primary Concept', 'Primary Angle: Applied Practice', 'Related: Related Concept', 'Additional: General Understanding', 'Tags: Existing Tag (Archived)', 'Primary Concept match', 'Related Concept match', 'Primary Angle match', 'Additional Angle match']) assert.ok(content.includes(expected), expected);
   assert.equal(nodes(row).filter(n => n.type === 'button').length, 1);
-  assert.doesNotMatch(content, /\+\d+ more|Private answer/);
+  assert.doesNotMatch(content, /\+\d+ more|Private answer|medium/);
 });
 
 test('loaded counts and conditional keyset continuation remain truthful for mixed results', () => {
