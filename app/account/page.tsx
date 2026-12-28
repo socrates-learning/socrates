@@ -1,3 +1,4 @@
+import HelpFeedback from './HelpFeedback';
 import Link from 'next/link';
 import DeleteAccount from '@/components/DeleteAccount';
 import { BookOpen, ExternalLink, LockKeyhole, Palette, RefreshCw, UserRound } from 'lucide-react';
@@ -128,6 +129,7 @@ export default async function AccountPage() {
               <div><dt>Role</dt><dd className={styles.role}>{context.role}</dd></div>
               <div><dt>Current Library</dt><dd>{context.library?.name || 'No Library selected'}</dd></div>
             </dl>
+            <HelpFeedback owner={context.user.id} />
           </section>
           <section className={styles.panel} aria-labelledby="appearance-title">
             <div className={styles.heading}><span className={styles.icon}><Palette aria-hidden="true" /></span><div><h2 id="appearance-title">Appearance</h2><p>Choose how Socrates looks to you.</p></div></div>

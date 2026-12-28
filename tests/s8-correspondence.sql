@@ -1,0 +1,83 @@
+-- Local synthetic verification, always rolled back by launcher.
+set local socrates.synthetic='s8';
+do $test$
+declare
+ a uuid; b uuid; learner uuid; addr text; root uuid; key uuid:=gen_random_uuid(); outbound uuid:=gen_random_uuid();
+ ev uuid:=gen_random_uuid(); ref uuid; rev uuid; saved jsonb; q record; report uuid; original_count bigint;
+begin
+ if exists(select from auth.users where email not like '%@example.invalid') then raise exception 'Synthetic only'; end if;
+ select user_id into strict a from public.user_roles where role='admin' limit 1;
+ select user_id into strict b from public.user_roles where role='admin' and user_id<>a limit 1;
+ select r.user_id,u.email into strict learner,addr from public.user_roles r join auth.users u on u.id=r.user_id
+ where r.role='learner' and u.email_confirmed_at is not null and not exists(select from public.admin_inbox_messages m where m.sender_user_id=r.user_id) and not exists(select from correspondence.receipt x where x.actor=r.user_id) order by u.created_at desc limit 1;
+ select count(*) into original_count from public.review_attempts;
+ perform set_config('request.jwt.claim.sub',a::text,true);
+ perform public.inbox_alerts(true);
+ perform set_config('request.jwt.claim.sub',learner::text,true);
+ begin perform public.inbox_threads(); raise exception 'Learner allowed'; exception when insufficient_privilege then null; end;
+ root:=public.submit_help(key,'Technical Support','Synthetic test',true);
+ assert public.submit_help(key,'Technical Support','Synthetic test',true)=root;
+ begin perform public.submit_help(key,'Other','Changed',false); raise exception 'Retry mismatch'; exception when invalid_parameter_value then null; end;
+ select reference into strict ref from correspondence.contact where thread=root;
+ assert (select count(*) from correspondence.alert where thread=root and actor=a)=1;
+ select q1.id,q1.concept_id,l.library_id into strict q from public.questions q1 join public.concept_placements p on p.concept_id=q1.concept_id
+ join public.library_nodes l on l.id=p.library_node_id join public.user_libraries u on u.library_id=l.library_id
+ where q1.status='published' and u.user_id=learner limit 1;
+ report:=public.submit_study_card_feedback(q.id,q.concept_id,null,'error','Synthetic correction',ev,q.library_id);
+ assert public.submit_study_card_feedback(q.id,q.concept_id,null,'error','Synthetic correction',ev,q.library_id)=report;
+ perform set_config('request.jwt.claim.sub',a::text,true);
+ select x into strict saved from public.inbox_threads() x where x->>'id'=report::text;
+ assert saved->>'concept_id'=q.concept_id::text and not (saved->>'can_reply')::boolean;
+ saved:=public.review_question_feedback(report,'Resolved','Private note',(saved->>'revision')::uuid,true);
+ assert saved->>'dismissed'='true';
+ perform public.inbox_read(root,1);
+ assert exists(select from public.inbox_threads() x where x->>'id'=root::text and x->>'unread'='false');
+ perform set_config('request.jwt.claim.sub',b::text,true);
+ assert exists(select from public.inbox_threads() x where x->>'id'=root::text and x->>'unread'='true');
+ select revision into rev from public.admin_inbox_messages where id=root;
+ saved:=public.save_admin_inbox_message(root,'In Review','NEVER SEND',rev);
+ rev:=(saved->>'revision')::uuid;
+ perform public.inbox_reply(root,outbound,'Plain reply',rev);
+ assert public.inbox_reply(root,outbound,'Plain reply',rev)=outbound;
+ assert not correspondence.reserve_unit(0,0);
+ assert correspondence.envelope(outbound,false)->>'text'='Plain reply';
+ assert correspondence.envelope(outbound,false)::text not like '%NEVER SEND%';
+ assert exists(select from correspondence.alert where actor=a and thread=root and correspondence.envelope(id,true)->>'text'='A new message has been received. Sign in to Socrates to review your Inbox.');
+ perform correspondence.simulate('failed');
+ assert (select state='failed' and body='Plain reply' from correspondence.entry where id=outbound);
+ perform public.inbox_retry(outbound);
+ perform correspondence.simulate();
+ assert not correspondence.delivery(outbound,'failed');
+ select revision into rev from public.admin_inbox_messages where id=root;
+ perform public.save_admin_inbox_message(root,'Resolved','NEVER SEND',rev);
+ assert not correspondence.incoming(ev,ref,outbound,'wrong@example.invalid','Wrong sender');
+ assert not correspondence.incoming(ev,ref,gen_random_uuid(),addr,'Wrong parent');
+ assert correspondence.incoming(ev,ref,outbound,addr,'Thank you');
+ assert not correspondence.incoming(ev,ref,outbound,addr,'Replay');
+ select x into strict saved from public.inbox_threads() x where x->>'id'=root::text;
+ assert saved->>'status'='In Review' and jsonb_array_length(saved->'history')=2 and saved->>'history' not like '%NEVER SEND%';
+ perform public.delete_admin_inbox_message(root,(saved->>'revision')::uuid);
+ assert not correspondence.incoming(gen_random_uuid(),ref,outbound,addr,'Late');
+ perform set_config('request.jwt.claim.sub',learner::text,true);
+ assert public.submit_help(key,'Technical Support','Synthetic test',true)=root;
+ assert not exists(select from correspondence.thread where id=root);
+ root:=public.submit_help(gen_random_uuid(),'Other','No contact',false);
+ assert not exists(select from correspondence.contact where thread=root);
+ root:=public.submit_help(gen_random_uuid(),'Other','Remove contact',true);
+ assert exists(select from public.help_permissions() where id=root);
+ perform public.withdraw_help_contact(root);
+ assert not exists(select from public.help_permissions() where id=root);
+ assert not exists(select from correspondence.contact where thread=root and reference is not null);
+ perform public.submit_help(gen_random_uuid(),'Other','Last',false);
+ begin perform public.submit_help(gen_random_uuid(),'Other','Over limit',false); raise exception 'Quota bypass'; exception when sqlstate 'P0429' then null; end;
+ assert (select count(*) from public.review_attempts)=original_count;
+ update public.account_deletion_state set state='pending',requested_at=now(),receipt_hash=encode(sha256(convert_to(gen_random_uuid()::text,'UTF8')),'hex') where user_id=learner;
+ begin perform public.submit_help(gen_random_uuid(),'Other','Blocked',true); raise exception 'Pending writer'; exception when insufficient_privilege then null; end;
+ delete from auth.users where id=learner;
+ set constraints all immediate;
+ assert (select state='complete' from public.account_deletion_state where user_id=learner);
+ assert not exists(select from correspondence.contact where owner_id=learner);
+ assert not exists(select from correspondence.receipt where actor=learner);
+ assert not exists(select from correspondence.thread where id=report);
+ assert exists(select from public.admin_inbox_messages where id=root and sender_user_id is null);
+end $test$;

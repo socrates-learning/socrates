@@ -81,7 +81,7 @@ export function ApplicationNavigation({ active, role, onHome, onStats, onCreator
   }
   return <nav className={`${styles.navigation} ${compact ? styles.icons : ''}`} aria-label="Socrates workspaces">
     <div className={styles.entries}>{entries.map(item => {
-      const content = <><span aria-hidden="true" className={styles.icon}>{branded ? <WorkspaceIcon id={item.id} /> : item.icon}</span><span className={styles.label}>{item.label}</span></>;
+      const content = <><span aria-hidden="true" className={styles.icon}>{branded ? <WorkspaceIcon id={item.id} /> : item.icon}</span><span className={styles.label}>{item.label}{item.id === 'admin' && role === 'admin' && <InboxCount />}</span></>;
       return item.kind === 'button'
         ? <button key={item.id} type="button" aria-label={item.label} title={item.label}>{content}</button>
         : <Link key={item.id} href={item.href} aria-label={item.label} title={item.label} aria-current={active === item.id ? 'page' : undefined} onClick={event => {
@@ -158,4 +158,32 @@ export function SocratesShell({ children, variant = 'compact', headerAction, ...
     </dialog>
     {children && <div className={styles.workspace}>{children}</div>}
   </div>;
+}
+
+export function InboxCount() {
+  const [count, setCount] = useState(0);
+  useEffect(() => {
+    let generation = 0;
+    const refresh = async () => {
+      if (document.hidden) return;
+      const ticket = ++generation;
+      const { data, error } = await supabase.rpc('inbox_summary');
+      if (ticket === generation) setCount(!error && Number.isInteger(data?.unread) ? data.unread : 0);
+    };
+    void refresh();
+    const interval = window.setInterval(refresh, 60000);
+    window.addEventListener('inbox-change', refresh);
+    window.addEventListener('focus', refresh);
+    const { data } = supabase.auth.onAuthStateChange(event => {
+      if (event === 'SIGNED_OUT' || event === 'SIGNED_IN') { generation++; setCount(0); }
+    });
+    return () => {
+      generation++;
+      data.subscription.unsubscribe();
+      window.clearInterval(interval);
+      window.removeEventListener('inbox-change', refresh);
+      window.removeEventListener('focus', refresh);
+    };
+  }, []);
+  return count > 0 ? <small aria-live="polite" aria-label={count + ' unread messages'} style={{ marginInlineStart: 4, fontSize: 12, borderRadius: 12, padding:'2px 6px', border:'1px solid currentColor' }}>{count > 99 ? '99+' : count}</small> : null;
 }

@@ -472,6 +472,7 @@ export function StudyPlanner({
   const [isAnswerVisible, setIsAnswerVisible] = useState(false);
   const [studyFeedback, setStudyFeedback] = useState<StudyFeedback>(null);
   const [studyResponse, setStudyResponse] = useState<StudyResponse>(null);
+  const reportRequest = useRef<{ payload: string; id: string } | null>(null);
   const [studyCardFeedbackType, setStudyCardFeedbackType] =
     useState<StudyCardFeedbackType | null>(null);
   const [studyCardFeedbackMessage, setStudyCardFeedbackMessage] = useState('');
@@ -1362,7 +1363,11 @@ export function StudyPlanner({
     setStudyCardFeedbackError('');
 
     try {
+      const payload = JSON.stringify([userId, authoredStudyQuestion.id, studySessionIdRef.current, studyCardFeedbackType, normalizedMessage, activeLibrary?.id]);
+      if (reportRequest.current?.payload !== payload) reportRequest.current = { payload, id: crypto.randomUUID() };
       const { error } = await supabase.rpc('submit_study_card_feedback', {
+        p_request_id: reportRequest.current.id,
+        p_library_id: activeLibrary?.id,
         p_question_id: authoredStudyQuestion.id,
         p_concept_id: authoredStudyQuestion.concept_id,
         p_study_session_id: studySessionIdRef.current,
@@ -1378,6 +1383,7 @@ export function StudyPlanner({
       }
 
       setStudyCardFeedbackMessage('');
+      reportRequest.current = null;
       setIsStudyCardFeedbackSent(true);
       studyCardFeedbackConfirmationTimer.current = window.setTimeout(() => {
         studyCardFeedbackConfirmationTimer.current = null;

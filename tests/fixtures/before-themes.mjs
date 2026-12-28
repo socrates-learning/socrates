@@ -40,7 +40,23 @@ const s6Presentation = {
   'components/SocratesStudyCreatorBrowser.tsx': '6cfbf062b8d3105ce3207940805e332ff1db2cb67a3d82253e50047ffa87e35f',
   'components/ArticleEditorClient.tsx': '675c83de227a5081528432d673e6033486f6d2bf603732a3d32b83b5371d4480',
 };
+// S8 boundary for historical projections only. Exact complete files, including
+// authorization and handlers. Never substitute a blob for an unrecognized edit.
+const correspondence = {
+  "app/account/page.tsx": "7e71daebdf1ec09e038e79712864a3f582093c9b75ebcf8cc75639ea9ef44536",
+  "app/admin/users/AdminInbox.tsx": "594e337a868318fb0d7b2d036aa3e61ad72775ef3eef39aacbbf8a38b27f69bc",
+  "app/admin/users/AdminUsers.module.css": "eadd1ea336f1d469bae09b50237ca4ef7458faef654458d11c1eb212f94eae04",
+  "app/admin/users/AdminWorkspace.tsx": "d5128ee148c473381a8fb39639c6b24724d2ea046d32c021b8b994f3bc508156",
+  "components/StudyPlanner.tsx": "de19d582492e014f0142e876e5079f30fc62c9d5cebfaf56bd0cb8547dbb5518",
+  "components/application-shell/SocratesShell.tsx": "3b3df4adfa6ebf1917d6f393d0e9685cf644d506d432620272fd3d83137f4fff"
+};
+export function beforeS8(path, source) {
+  if (!Object.hasOwn(correspondence, path) || createHash('sha256').update(source).digest('hex') !== correspondence[path]) return source;
+  return execFileSync('git', ['show', '061798ff54b8cfd40b2bdc5735e0b317b2b679d7:' + path], { cwd: root, encoding: 'utf8' });
+}
+
 export function beforeS6(path, source) {
+  source = beforeS8(path, source);
   if (!Object.hasOwn(s6Presentation, path)) return source;
   const baseline = execFileSync('git', ['show', 'd04dd41026d8767b40fc43597dbfeae4aa56fa2b:' + path], { cwd: root, encoding: 'utf8' });
   if (createHash('sha256').update(source).digest('hex') !== s6Presentation[path]) return source;

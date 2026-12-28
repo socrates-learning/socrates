@@ -1,0 +1,31 @@
+.launch,.dialog button { font:inherit; font-weight:600; cursor:pointer; padding:10px 16px; border-radius:8px; border:1px solid var(--studio-line,#aaa); color:inherit; background:transparent }
+.launch { margin-top:16px }
+.dialog { width:min(30rem,92vw); max-height:90dvh; overflow:auto; background:var(--studio-panel,#fffdf8); color:var(--studio-ink,#162b40); border:1px solid var(--studio-line,#aaa); border-radius:14px; padding:24px; line-height:1.5 }
+.dialog::backdrop { background:#06122285 }
+.dialog h2 { margin:0 0 16px }
+.dialog form { display:grid; gap:14px }
+.dialog textarea,.dialog select { display:block; font:inherit; width:100%; box-sizing:border-box; margin-top:5px; padding:10px; border:1px solid var(--studio-line,#aaa); border-radius:6px; background:var(--studio-panel,#fffdf8); color:inherit }
+.actions { display:flex; gap:8px; justify-content:flex-end; flex-wrap:wrap }
+.dialog button[type=submit] { background:var(--theme-rail,#1d2e35); color:white }
+.dialog fieldset { border:0; padding:0; margin:0; min-width:0; display:grid; gap:14px }
+
+.permission {
+  display: grid;
+  grid-template-columns: 16px minmax(0, 1fr);
+  column-gap: 8px;
+  align-content: center;
+  min-height: 44px;
+  cursor: pointer;
+}
+
+.permission input[type='checkbox'] {
+  width: 16px;
+  height: 16px;
+  min-height: 0;
+  padding: 0;
+  margin: 0;
+  font: inherit;
+  /* Center on the first line even when the label wraps. */
+  margin-block-start: calc(0.5lh - 8px);
+  cursor: pointer;
+}
