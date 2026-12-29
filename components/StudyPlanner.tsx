@@ -1,5 +1,7 @@
 'use client';
 
+import CommunityPilot, { communityEnabled } from './CommunityPilot';
+
 import { toggleOccurrenceKey, topicDescendantIds } from '@/lib/topic-placement-graph';
 
 import QuestionMediaContent from './QuestionMediaContent';
@@ -3083,12 +3085,12 @@ export function StudyPlanner({
                     </span>
                   </label>
 
-                  <label className="home-v2-study-option home-v2-study-option-soon">
+                  {communityEnabled ? <CommunityPilot trial /> : <label className="home-v2-study-option home-v2-study-option-soon">
                     <input disabled type="checkbox" />
                     <span>
                       Community / Trial Content <small>Coming soon</small>
                     </span>
-                  </label>
+                  </label>}
                 </div>
               </div>
 

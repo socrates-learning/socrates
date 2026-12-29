@@ -259,6 +259,7 @@ const chromeContext = { exports: {}, require(name) {
             return { StudyCreatorFlaggedBrowser() { } };
         if (name === '../CreatorStudioV2Client.module.css')
             return { __esModule: true, default: new Proxy({}, { get: (_, key) => String(key) }) };
+        if (name === '../CommunityPilot') return {default: () => null};
         throw new Error(`Unexpected chrome dependency: ${name}`);
     } };
 vm.runInNewContext(ts.transpileModule(chromeSource, { compilerOptions: { module: ts.ModuleKind.CommonJS, jsx: ts.JsxEmit.ReactJSX } }).outputText, chromeContext);
