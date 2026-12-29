@@ -1,0 +1,47 @@
+--- a/components/CommunityPilot.tsx
++++ b/components/CommunityPilot.tsx
+@@ -2,6 +2,7 @@
+ 
+ import { useRef, useState } from 'react';
+ import { supabase } from '@/lib/supabase';
++import { ContributionProgress } from './Packages';
+ import styles from './CommunityPilot.module.css';
+ 
+ export const communityEnabled = process.env.NEXT_PUBLIC_COMMUNITY_PILOT === 'synthetic'
+@@ -227,6 +228,7 @@
+     <dialog ref={ref} className={trial ? `${styles.dialog} ${styles.trial}` : styles.dialog} aria-label={title} onCancel={e=>{if(busy)e.preventDefault()}} onClose={()=>setView(undefined)}>
+       <div className={styles.bar}><div><small>Local · Synthetic pilot</small><h2>{title}</h2></div>
+         <button type="button" disabled={busy} onClick={()=>ref.current?.close()}>Close</button></div>
++      <div className={styles.scroll}>
+       {error && <p role="alert">{error}</p>}
+       <div role="status">{busy?'Loading…':notice}</div>
+       <fieldset key={serial} disabled={busy}>
+@@ -234,9 +236,11 @@
+         <>
+           {!view.admin && <div className={styles.row}>{['My submissions','Share','Sourceror'].map(t=>
+             <button type="button" key={t} aria-pressed={tab===t} onClick={()=>{setTab(t);setError('');setNotice('')}}>{t}</button>)}</div>}
++          {!view.admin && tab==='My submissions' && <ContributionProgress/>}
+           {tab==='Share'?<Share view={view} send={send}/>:tab==='Sourceror'?<Edit view={view} send={send}/>:<Queue view={view} send={send}/>}
+         </>)}
+       </fieldset>
++      </div>
+     </dialog>
+   </>;
+ }
+--- a/components/CommunityPilot.module.css
++++ b/components/CommunityPilot.module.css
+@@ -73,3 +73,14 @@
+   outline: 3px solid var(--appearance-focus);
+   outline-offset: 3px;
+ }
++
++.dialog[open] { display:flex; flex-direction:column; overflow:hidden; }
++.dialog > .bar { flex:none; }
++.scroll {
++  min-height:0;
++  overflow:auto;
++  overscroll-behavior:contain;
++  margin:0 -6px;
++  padding:6px;
++  scroll-padding-block:8px;
++}

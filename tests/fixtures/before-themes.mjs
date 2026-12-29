@@ -1,3 +1,4 @@
+import { beforeS12 } from './before-s12.mjs';
 import { beforeS9 } from './before-s9.mjs';
 import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
@@ -49,7 +50,7 @@ export function beforeS6(path, source) {
 }
 
 export function beforeThemes(path, source) {
-  source = beforeS9(path, source);
+  source = beforeS9(path, beforeS12(path, source));
   source = beforeS6(path, source);
   if (!Object.hasOwn(changes, path) && !styled.includes(path)) return source;
   const baseline = execFileSync('git', ['show', checkpoint + ':' + path], { cwd: root, encoding: 'utf8' });

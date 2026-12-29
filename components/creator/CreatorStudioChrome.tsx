@@ -1,5 +1,6 @@
 'use client';
 
+import Packages from '../Packages';
 import { StudyCreatorFlaggedBrowser, type FlaggedQuestionEditor, type FlaggedConceptEditor } from '@/components/StudyCreatorFlaggedBrowser';
 import type { CreatorPersonalContent } from '@/lib/creator-personal-content';
 import type { ReactNode } from 'react';
@@ -48,6 +49,7 @@ export function CreatorStudioLocalHeader({
     <header className={`${styles.localHeader}${presentation === 'navy' ? ` ${styles.navyHeader}` : ''}`}>
       {presentation === 'navy' ? <div><h1>Creator Studio</h1><p>Create and manage your Concepts, Questions, Tags, and content.</p></div> : <h1>Creator Studio</h1>}
       <div className={styles.headerActions}>
+        <Packages admin className={styles.secondaryButton}/>
         <button
           className={styles.secondaryButton}
           type="button"
