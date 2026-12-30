@@ -4,9 +4,11 @@ import { useEffect, useRef, useState } from 'react';
 import { supabase } from '@/lib/supabase';
 import styles from './Packages.module.css';
 
-const enabled = process.env.NEXT_PUBLIC_PACKAGE_PILOT === 'synthetic'
+const enabled = process.env.SOCRATES_PRIVATE_CATALOG === '1' || (
+  process.env.NEXT_PUBLIC_PACKAGE_PILOT === 'synthetic'
   && process.env.NEXT_PUBLIC_SUPABASE_URL === 'http://127.0.0.1:55471'
-  && process.env.NEXT_PUBLIC_SITE_URL === 'http://127.0.0.1:55470';
+  && process.env.NEXT_PUBLIC_SITE_URL === 'http://127.0.0.1:55470'
+);
 
 type Option = { id:string; name:string };
 type Edition = {
@@ -55,7 +57,7 @@ export function ContributionProgress() {
     return ()=>{live=false};
   },[]);
   if(!view || view.admin) return null;
-  return <details className={styles.progress}><summary>Contribution progress · Synthetic</summary><Progress view={view} inline/></details>;
+  return <details className={styles.progress}><summary>Contribution progress</summary><Progress view={view} inline/></details>;
 }
 
 function historyLabel(entry: NonNullable<Snapshot['history']>[number]) {
@@ -97,13 +99,13 @@ function Edit({p,view,send}:{p?:Edition;view:Snapshot;send:Send}) {
   }}>
     <label>Package name<input required name="name" maxLength={80} defaultValue={p?.name}/></label>
     <label>Description<textarea required name="description" maxLength={500} defaultValue={p?.description}/></label>
-    <label>Synthetic access terms<input required name="terms" maxLength={300} defaultValue={p?.terms}/></label>
+    <label>Access terms<input required name="terms" maxLength={300} defaultValue={p?.terms}/></label>
     <fieldset><legend>Included Libraries</legend>
       {view.libraries?.map(l=><label className={styles.check} key={l.id}>
         <input type="checkbox" name="libraries" value={l.id} defaultChecked={p?.libraries.includes(l.id)}/>{l.name}</label>)}
     </fieldset>
     <small>Whole Libraries only. Existing grants retain their original edition.</small>
-    <button type="submit">Publish synthetic edition</button>
+    <button type="submit">Publish edition</button>
   </form>;
 }
 
@@ -130,8 +132,8 @@ function Manage({view,send,p,select}:{view:Snapshot;send:Send;p?:Edition;select:
             <label>Eligible integrations<select name="kind" defaultValue={p.kind||'All'}>
               {['All','Card','Add source','Correct citation','Outdated reference','Supporting evidence'].map(x=><option key={x}>{x}</option>)}
             </select></label>
-            <label>Synthetic threshold<input type="number" min="1" max="2147483647" name="threshold" required defaultValue={p.threshold||''}/></label>
-            <small>Earlier awards remain valid. Reconciliation includes qualifying uncredited pilot history.</small>
+            <label>Contribution threshold<input type="number" min="1" max="2147483647" name="threshold" required defaultValue={p.threshold||''}/></label>
+            <small>Earlier awards remain valid. Reconciliation includes qualifying uncredited history.</small>
             <button type="submit">Publish rule</button>
           </form></details>
           {!!p.pending && <small>Recognition pending. Reconcile integrations to retry.</small>}
@@ -185,8 +187,8 @@ export default function Packages({admin=false,className}:{admin?:boolean;classNa
       setView(next);
       if(op==='create')select(next.catalog?.find(x=>!view?.catalog?.some(y=>x.package===y.package))?.package);
       else if(op==='view')select(next.catalog?.[0]?.package);
-      if(op!=='view')setNotice('Synthetic records updated.');
-    } catch {setNotice('Unable to update. Check your inputs and pilot access, then reopen to refresh.')}
+      if(op!=='view')setNotice('Changes saved.');
+    } catch {setNotice('Unable to update. Check your inputs and access, then reopen to refresh.')}
     finally {setBusy(false)}
   }
   return <>
@@ -194,7 +196,7 @@ export default function Packages({admin=false,className}:{admin?:boolean;classNa
     <dialog className={styles.dialog+' '+styles.trial} ref={ref} aria-label={title}>
       <div className={styles.bar}><h2>{title}</h2><button type="button" onClick={()=>ref.current?.close()}>Close</button></div>
       <div className={styles.scroll}>
-      <p>Synthetic examples only · No purchases or real rewards</p>
+      <p>Private Library access · No purchases</p>
       <div role="status">{busy?'Loading…':notice}</div>
       <fieldset key={[selected,p?.version,p?.revision].join('/')} disabled={busy}>
         {view && (admin?<Manage view={view} send={send} p={p} select={id=>{select(id);setNotice('')}}/>:<MyAccess view={view}/>)}

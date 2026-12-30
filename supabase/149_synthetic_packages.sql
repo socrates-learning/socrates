@@ -1,9 +1,10 @@
--- S12. Isolated synthetic environments only. No real purchases or enrollment API.
+-- 149 • Private Library packages. No purchases or enrollment API.
 begin;
 set local lock_timeout='4s';
+set local statement_timeout='30s';
 do $$ begin
- if exists(select from auth.users where email is null or email not like '%@example.invalid')
- or to_regclass('peer_stats.exposure') is null then raise exception 'Synthetic S9 required'; end if;
+ if to_regclass('peer_stats.exposure') is null or to_regclass('community.items') is null
+ or to_regclass('community.current_outcomes') is null then raise exception 'Requires S9 and Community 148'; end if;
 end $$;
 create schema packages;
 revoke all on schema packages from public,anon,authenticated,service_role;
@@ -92,7 +93,9 @@ create view packages.live as
  order by e.package,e.version desc,r.revision desc;
 create view packages.people as
  select p.member,p.alias,r.role from packages.pilot p
- join auth.users a on a.id=p.member and a.email like '%@example.invalid'
+ join auth.users a on a.id=p.member and a.email_confirmed_at is not null
+ and a.deleted_at is null and not coalesce(a.is_anonymous,false)
+ and (a.banned_until is null or a.banned_until<=now())
  join public.account_deletion_state d on d.user_id=p.member and d.state='active'
  join public.user_roles r on r.user_id=p.member and r.role in ('learner','admin');
 create view packages.effective as
@@ -186,23 +189,19 @@ begin
   exception when others then
    -- The inner subtransaction rolls back all effects for this package.
    -- Keep the pending row and the authoritative official integration.
-   raise warning 'Synthetic package recognition pending (%)',sqlstate;
+   raise warning 'Package recognition pending (%)',sqlstate;
   end;
  end loop;
  return new;
 exception when others then
  -- Even without a queue entry the durable S11 event can be reconciled.
- raise warning 'Synthetic recognition requires reconciliation (%)',sqlstate;
+ raise warning 'Recognition requires reconciliation (%)',sqlstate;
  return new;
 end $$;
 
-do $$ begin
- if to_regclass('community.items') is not null then
-  create trigger package_integration after update of state on community.items
+create trigger package_integration after update of state on community.items
    for each row when (old.state='Accepted' and new.state='Integrated')
    execute function packages.recognize();
- end if;
-end $$;
 
 create function public.package_pilot(op text default 'view', data jsonb default '{}')
 returns jsonb language plpgsql security definer set search_path='' as $$
@@ -212,7 +211,7 @@ declare
 begin
  select role='admin' into staff from packages.people where member=u;
  if staff is null or (op<>'view' and (not staff or not public.is_admin())) then
-  raise exception 'Pilot access denied' using errcode='42501';
+  raise exception 'Package access denied' using errcode='42501';
  end if;
  if op<>'view' then
   perform public.m127_assert_writable(u);

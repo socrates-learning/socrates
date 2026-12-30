@@ -6,6 +6,9 @@ const isolatedReview = process.env.VERCEL_ENV === 'preview' &&
   process.env.VERCEL_GIT_COMMIT_REF === 'review/consolidated-mobile';
 
 const config: NextConfig = {
+  ...(process.env.VERCEL_ENV === 'production' && process.env.SOCRATES_PRIVATE_FEATURES === 'enabled' && {
+    env: { SOCRATES_PRIVATE_CATALOG: '1' },
+  }),
   ...(isolatedReview && {
     env: {
       SOCRATES_DISCONNECTED_REVIEW: '1',

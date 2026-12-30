@@ -41,12 +41,12 @@
    perform set_config('request.jwt.claim.sub',learner::text,true);
    work:=msg||jsonb_build_object('batch',jsonb_build_array(jsonb_build_object('kind',kind_name,
       'prompt','Synthetic source '||kind_name,'answer','Demo evidence '||kind_name,'citation','Demo author '||kind_name,'library',lib)),
-      'consent','synthetic-review-trial-integration-v1');
+      'consent','private-submission-v1');
    perform community_pilot('submit',work);
    perform set_config('request.jwt.claim.sub',admin_id::text,true);
    select value into strict pending from jsonb_array_elements(community_pilot('view')->'items')
     where value->>'prompt'='Synthetic source '||kind_name;
-   perform community_pilot('review',pending||'{"action":"Accepted"}');
+   perform community_pilot('review',pending||'{"action":"Accepted","confirmed":true}');
    assert not exists(select from packages.awards where item=(pending->>'id')::uuid);
    perform community_pilot('review',pending||msg||'{"state":"Accepted"}');
    assert (select count(*) from packages.awards a join packages.live l using(package)

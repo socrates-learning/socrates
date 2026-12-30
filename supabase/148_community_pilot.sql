@@ -1,6 +1,7 @@
--- 148 • Synthetic Community pilot. No enrollment or permission for real content.
+-- 148 • Private Community. No enrollment by default.
 begin;
 set local lock_timeout='4s';
+set local statement_timeout='30s';
 create schema community;
 revoke all on schema community from public, anon, authenticated, service_role;
 create table community.pilot (
@@ -22,7 +23,7 @@ create index community_queue on community.items(library,state);
 create table community.versions (
  item uuid references community.items on delete cascade,
  revision int, prompt text not null, answer text not null, citation text not null,
- consent text not null check(consent='synthetic-review-trial-integration-v1'),
+ consent text not null check(consent='private-submission-v1'),
  submitted timestamptz not null default now(), primary key(item,revision)
 );
 create table community.ratings (
@@ -54,15 +55,16 @@ do $$ declare t text; begin
  end loop;
 end $$;
 
--- Access is deliberately impossible on a normal installation. Synthetic users
--- and Libraries must be explicitly paired by the isolated fixture loader.
+-- Explicit account and Library enrollment never replaces existing permissions.
 create function community.allowed(u uuid,l uuid) returns boolean
 language sql stable set search_path='' as $$
  select exists(select from community.pilot p join auth.users a on a.id=p.member
  join public.account_deletion_state d on d.user_id=a.id and d.state='active'
  join public.user_roles r on r.user_id=a.id
  join public.libraries b on b.id=p.library and b.status='active'
- where p.member=u and p.library=l and a.email like '%@example.invalid'
+ where p.member=u and p.library=l and a.email_confirmed_at is not null
+ and a.deleted_at is null and not coalesce(a.is_anonymous,false)
+ and (a.banned_until is null or a.banned_until<=now())
  and (r.role='admin' or (r.role='learner' and exists(select from public.user_libraries m where m.library_id=l and m.user_id=u))))
 $$;
 
@@ -164,7 +166,7 @@ declare
  p text; a text; ref text; batch jsonb; count_added int:=0; response jsonb;
 begin
  if u is null or not exists(select from community.pilot x where x.member=u and community.allowed(u,x.library)) then
- raise exception 'Synthetic pilot access required' using errcode='42501'; end if;
+ raise exception 'Community access required' using errcode='42501'; end if;
  if op='view' then
   select jsonb_build_object('admin',staff,
   'cards',case when not staff and data->>'mode'='creator' then
@@ -196,7 +198,7 @@ begin
  perform 1 from public.account_deletion_state where user_id=u and state='active' for share;
  if not found then raise exception 'Account inactive';end if;
  if op in ('submit','revise') then
-  if staff or data->>'consent' is distinct from 'synthetic-review-trial-integration-v1' then raise exception 'Explicit pilot confirmation required';end if;
+  if staff or data->>'consent' is distinct from 'private-submission-v1' then raise exception 'Confirm the submitted copies';end if;
   perform pg_advisory_xact_lock(hashtextextended(u::text,148));
   batch:=data->'batch';
   if jsonb_typeof(batch) is distinct from 'array' or jsonb_array_length(batch) not between 1 and 100 or
@@ -261,6 +263,9 @@ begin
       (label='Integrated' and i.state='Accepted') or
       (label='Suspended' and i.state in ('Trial','Accepted')) or label in ('Changes requested','Rejected')
     ) then raise exception 'Decision unavailable';end if;
+   if label in ('Trial','Accepted','Integrated') and (data->'confirmed') is distinct from 'true'::jsonb then
+    raise exception 'Confirm review of this revision';
+   end if;
    if label='Integrated' then
     select * into strict v from community.versions where item=i.id and revision=i.revision;
     perform community.publish(i,v,concept,ver,nullif(data->>'source','')::uuid);

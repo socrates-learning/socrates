@@ -24,7 +24,7 @@ test('S11 historical projections remove only the reviewed additions',()=>{
   }
 });
 
-test('Community is loopback-only and cannot record learning activity',()=>{
+test('Community requires explicit activation and cannot record learning activity',()=>{
   const client=read('components/CommunityPilot.tsx');
   assert.match(client,/NEXT_PUBLIC_COMMUNITY_PILOT === 'synthetic'/);
   assert.match(client,/127\.0\.0\.1:55471/);
@@ -33,7 +33,11 @@ test('Community is loopback-only and cannot record learning activity',()=>{
   const migration=read('supabase/148_community_pilot.sql');
   assert.doesNotMatch(migration,/record_.*attempt|study_sessions|peer_stats|mastery_measurements|insert into community\.pilot/i);
   assert.match(migration,/public\.save_question_with_format/);
-  assert.match(migration,/a.email like '%@example.invalid'/);
+  assert.match(client,/SOCRATES_PRIVATE_CATALOG === '1'/);
+  assert.match(read('next.config.ts'),/VERCEL_ENV === 'production' && process.env.SOCRATES_PRIVATE_FEATURES === 'enabled'/);
+  assert.match(migration,/p.member=u and p.library=l and a.email_confirmed_at is not null/);
+  assert.match(migration,/data->'confirmed'\) is distinct from 'true'::jsonb/);
+  assert.ok(client.includes('private-submission-v1') && migration.includes('private-submission-v1'));
   assert.match(migration,/public\.is_admin\(\)/);
   assert.match(migration,/content_media_placements/);
 });

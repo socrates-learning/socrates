@@ -5,9 +5,11 @@ import { supabase } from '@/lib/supabase';
 import { ContributionProgress } from './Packages';
 import styles from './CommunityPilot.module.css';
 
-export const communityEnabled = process.env.NEXT_PUBLIC_COMMUNITY_PILOT === 'synthetic'
+export const communityEnabled = process.env.SOCRATES_PRIVATE_CATALOG === '1' || (
+  process.env.NEXT_PUBLIC_COMMUNITY_PILOT === 'synthetic'
   && process.env.NEXT_PUBLIC_SUPABASE_URL === 'http://127.0.0.1:55471'
-  && process.env.NEXT_PUBLIC_SITE_URL === 'http://127.0.0.1:55470';
+  && process.env.NEXT_PUBLIC_SITE_URL === 'http://127.0.0.1:55470'
+);
 
 type Copy = { prompt: string; answer: string; citation: string };
 type Card = Copy & { id: string; library: string; libraryName: string; topics: string[]; names: string[]; blocked: boolean };
@@ -20,7 +22,7 @@ type Item = Contribution & {
 type Concept = { id: string; name: string; library: string; libraryName: string; version: string };
 type Overview = { admin: boolean; cards?: Card[]; items?: Item[]; concepts?: Concept[]; sources?: {id:string;name:string}[] };
 type Send = (op: string, data: object) => Promise<boolean>;
-const consent = 'synthetic-review-trial-integration-v1';
+const consent = 'private-submission-v1';
 const sourceTypes = ['Add source','Correct citation','Outdated reference','Supporting evidence'];
 const reasons = ['Accuracy','Clarity','Answer quality','Relevance','References','Duplication'];
 
@@ -31,7 +33,7 @@ function Preview({copy}: {copy: Copy}) {
 
 function Confirm({children}: {children: string}) {
   return <><label className={styles.check}><input type="checkbox" required />
-    <span>I approve these exact copies for simulated review, Trial and official integration. Synthetic consent only.</span></label>
+    <span>I confirm these copies are for Administrator review, possible private Trial and official Library integration.</span></label>
     <button type="submit">{children}</button></>;
 }
 
@@ -147,7 +149,7 @@ function Decision({view,item,send}:{view:Overview;item:Item;send:Send}) {
     {concept && <p>Concept · {concept.name}</p>}
     {actions[item.state] && <form onSubmit={e=>{
       e.preventDefault();const f=new FormData(e.currentTarget);
-      void send('review',{id:item.id,revision:item.revision,state:item.state,action,feedback:f.get('feedback'),concept:concept?.id,version:concept?.version,source:f.get('source')});
+      void send('review',{id:item.id,revision:item.revision,state:item.state,action,confirmed:f.get('confirmed')==='on',feedback:f.get('feedback'),concept:concept?.id,version:concept?.version,source:f.get('source')});
     }}>
       <label>Decision<select required value={action} onChange={e=>setAction(e.target.value)}><option value="">Choose next step</option>
         {actions[item.state].map(s=><option value={s} key={s}>{labels[s]}</option>)}</select></label>
@@ -155,7 +157,7 @@ function Decision({view,item,send}:{view:Overview;item:Item;send:Send}) {
         <option value="">Choose an official Concept</option>{concepts?.map(c=><option key={c.id} value={c.id}>{c.name}</option>)}</select></label> :
         <label>Add a reviewed source note without overwriting prior citations<select name="source"><option value="">Create attributed source</option>{view.sources?.map(s=><option key={s.id} value={s.id}>{s.name}</option>)}</select></label>)}
       <label>Feedback visible to contributor<textarea name="feedback" required={['Rejected','Changes requested','Suspended'].includes(action)} maxLength={600}/></label>
-      {['Trial','Accepted','Integrated'].includes(action) && <label className={styles.check} key={action}><input type="checkbox" required/>I checked accuracy, clarity, answer quality, relevance, duplicates, privacy and references for this revision.</label>}
+      {['Trial','Accepted','Integrated'].includes(action) && <label className={styles.check} key={action}><input type="checkbox" name="confirmed" required/>I checked accuracy, clarity, answer quality, relevance, duplicates, privacy and references for this revision.</label>}
       <button type="submit" disabled={!action}>{labels[action]||'Record decision'}</button>
     </form>}
   </>;
@@ -218,7 +220,7 @@ export default function CommunityPilot({trial=false,admin=false,className}:{tria
       setView(data);setSerial(x=>x+1);
       ref.current?.scrollTo(0,0);
       return true;
-    } catch {setError(saved?'Saved. Reopen to refresh.':'Community unavailable. Check synthetic pilot access.');return false}
+    } catch {setError(saved?'Saved. Reopen to refresh.':'Community unavailable. Check your access.');return false}
     finally{lock.current=false;setBusy(false)}
   };
   return <>
@@ -226,7 +228,7 @@ export default function CommunityPilot({trial=false,admin=false,className}:{tria
       setView(undefined);setTab('My submissions');ref.current?.showModal();void send('view',{});
     }}>{title}</button>
     <dialog ref={ref} className={trial ? `${styles.dialog} ${styles.trial}` : styles.dialog} aria-label={title} onCancel={e=>{if(busy)e.preventDefault()}} onClose={()=>setView(undefined)}>
-      <div className={styles.bar}><div><small>Local · Synthetic pilot</small><h2>{title}</h2></div>
+      <div className={styles.bar}><div><small>Private Community</small><h2>{title}</h2></div>
         <button type="button" disabled={busy} onClick={()=>ref.current?.close()}>Close</button></div>
       <div className={styles.scroll}>
       {error && <p role="alert">{error}</p>}

@@ -7,7 +7,11 @@ const read = path => readFileSync(path,'utf8');
 const sql = read('supabase/149_synthetic_packages.sql');
 const ui = read('components/Packages.tsx');
 
-test('S12 entry points are synthetic only, with a separate S11 integration slot',()=>{
+test('S12 requires explicit activation and the Community integration trigger',()=>{
+  assert.match(ui,/SOCRATES_PRIVATE_CATALOG === '1'/);
+  assert.match(sql,/a.id=p.member and a.email_confirmed_at is not null/);
+  assert.match(sql,/Requires S9 and Community 148/);
+  assert.match(sql,/create trigger package_integration after update of state on community.items/);
   assert.match(ui,/NEXT_PUBLIC_PACKAGE_PILOT === 'synthetic'/);
   for(const endpoint of ['http://127.0.0.1:55471','http://127.0.0.1:55470']) assert.ok(ui.includes(endpoint));
   assert.match(read('docs/s12-community.patch'),/tab==='My submissions' && <ContributionProgress/);

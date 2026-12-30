@@ -32,7 +32,7 @@ begin
  x:=x||'{"kind":"Card","citation":""}';
  work:=jsonb_build_object('batch',jsonb_build_array(x));
  begin perform community_pilot('submit',work);raise exception 'unexpected access';exception when others then if sqlerrm<>'Explicit pilot confirmation required' then raise;end if;end;
- work:=work||'{"consent":"synthetic-review-trial-integration-v1"}';
+ work:=work||'{"consent":"private-submission-v1"}';
  perform set_config('request.jwt.claim.sub',peer::text,true);
  begin perform community_pilot('submit',work);raise exception 'unexpected access';exception when others then if sqlerrm not like 'Card unavailable%' then raise;end if;end;
  perform set_config('request.jwt.claim.sub',learner::text,true);
@@ -40,7 +40,7 @@ begin
  begin perform community_pilot('submit',work);raise exception 'duplicate';exception when others then if sqlerrm not like 'This contribution%' then raise;end if;end;
  select value into strict pending from jsonb_array_elements(community_pilot('view')->'items') where value->>'prompt'=x->>'prompt';
  assert pending->>'state'='Submitted';
- begin perform community_pilot('review',pending||'{"action":"Trial"}');raise exception 'self approved';exception when insufficient_privilege then null;end;
+ begin perform community_pilot('review',pending||'{"action":"Trial","confirmed":true}');raise exception 'self approved';exception when insufficient_privilege then null;end;
  perform set_config('request.jwt.claim.sub',peer::text,true);
  assert not exists(select from jsonb_array_elements(coalesce(nullif(community_pilot('view','{"mode":"trial"}')->'items','null'::jsonb),'[]'::jsonb)) where value->>'prompt'=x->>'prompt');
  perform set_config('request.jwt.claim.sub',admin_id::text,true);
@@ -52,7 +52,7 @@ begin
  assert (pending->>'revision')::int=2;
  assert (select answer from personal_cards where id=card)='Eight';
  perform set_config('request.jwt.claim.sub',admin_id::text,true);
- perform community_pilot('review',pending||'{"action":"Trial"}');
+ perform community_pilot('review',pending||'{"action":"Trial","confirmed":true}');
  perform set_config('request.jwt.claim.sub',peer::text,true);
  select value into strict msg from jsonb_array_elements(coalesce(nullif(community_pilot('view','{"mode":"trial"}')->'items','null'::jsonb),'[]'::jsonb)) where value->>'prompt'=x->>'prompt';
  assert msg->>'answer'='8 planets' and msg::text not like '%'||learner::text||'%' and msg::text not like '%Private reference%' and not msg?'card';
@@ -61,7 +61,7 @@ begin
  perform set_config('request.jwt.claim.sub',admin_id::text,true);
  select value into strict pending from jsonb_array_elements(community_pilot('view')->'items') where value->>'prompt'=x->>'prompt';
  assert pending->'ratings'->0->>'comment'='Explain units';
- perform community_pilot('review',pending||'{"action":"Accepted"}');
+ perform community_pilot('review',pending||'{"action":"Accepted","confirmed":true}');
  -- An accepted Card can be suspended, corrected and reviewed again without
  -- duplicate eligibility. Neither the old approval nor old votes carry over.
  perform community_pilot('review',pending||'{"action":"Suspended","state":"Accepted","feedback":"Check answer."}');
@@ -71,20 +71,20 @@ begin
  perform set_config('request.jwt.claim.sub',admin_id::text,true);
  select value into strict pending from jsonb_array_elements(community_pilot('view')->'items') where value->>'prompt'=x->>'prompt';
  assert pending->>'state'='Submitted' and pending->>'ratings' is null and pending->>'revision'='3';
- perform community_pilot('review',pending||'{"action":"Trial"}');
- perform community_pilot('review',pending||'{"state":"Trial","action":"Accepted"}');
+ perform community_pilot('review',pending||'{"action":"Trial","confirmed":true}');
+ perform community_pilot('review',pending||'{"state":"Trial","action":"Accepted","confirmed":true}');
  assert (select count(*) from community.current_outcomes where contribution=(pending->>'id')::uuid)=1;
  target:=community_pilot('view','{"mode":"creator"}')->'concepts'->0;
  assert target is not null;
- msg:=jsonb_build_object('concept',target->'id','version',target->'version','action','Integrated');
+ msg:=jsonb_build_object('concept',target->'id','version',target->'version','action','Integrated','confirmed',true);
  perform community_pilot('review',pending||msg||'{"state":"Accepted"}');
  assert exists(select from community.events e join question_versions q on q.id=e.official_version where e.item=(pending->>'id')::uuid and q.prompt=x->>'prompt');
  perform set_config('request.jwt.claim.sub',learner::text,true);
- work:=msg||jsonb_build_object('batch',jsonb_build_array(jsonb_build_object('kind','Add source','prompt','Solar atlas','answer','Chapter one','citation','Demo author','library',lib)),'consent','synthetic-review-trial-integration-v1');
+ work:=msg||jsonb_build_object('batch',jsonb_build_array(jsonb_build_object('kind','Add source','prompt','Solar atlas','answer','Chapter one','citation','Demo author','library',lib)),'consent','private-submission-v1');
  perform community_pilot('submit',work);
  perform set_config('request.jwt.claim.sub',admin_id::text,true);
  select value into strict pending from jsonb_array_elements(community_pilot('view')->'items') where value->>'prompt'='Solar atlas' and value->>'kind'='Add source';
- perform community_pilot('review',pending||'{"action":"Accepted"}');
+ perform community_pilot('review',pending||'{"action":"Accepted","confirmed":true}');
  perform community_pilot('review',pending||msg||'{"state":"Accepted"}');
  assert exists(select from community.events e join content_source_notes n on n.id=e.official_id where n.source_id=e.source_id);
  perform set_config('request.jwt.claim.sub',learner::text,true);
