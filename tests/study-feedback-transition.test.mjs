@@ -20,9 +20,9 @@ assert.ok(statusExpression && feedbackExpression);
 const jsx = { jsx: (type, props) => ({ type, props }), jsxs: (type, props) => ({ type, props }), Fragment: 'fragment' };
 const walk = value => !value || typeof value !== 'object' ? [] : Array.isArray(value) ? value.flatMap(walk) : [value, ...walk(value.props?.children)];
 const text = value => typeof value === 'string' ? value : !value ? '' : Array.isArray(value) ? value.map(text).join(' ') : text(value.props?.children);
-function render(status, { kind = 'official', feedback = 'up' } = {}) {
+function render(status, { kind = 'official', feedback = 'up', mobileStudy = false } = {}) {
   const calls = [];
-  const context = { exports: {}, require: () => jsx,
+  const context = { mobileStudy, exports: {}, require: () => jsx,
     studySubmissionStatus: status, studyFeedback: feedback, studyResponse: 'easy', studyCandidate: { kind },
     studySubmission: { current: { id: 'frozen-id', response: 'easy' } },
     persistFinalStudyResponse: value => calls.push(['save', value]), retryNextStudyCard: () => calls.push(['next']),
@@ -78,5 +78,18 @@ test('fresh ratings and Back remain enabled for both positive and negative feedb
     assert.equal(ratings(tree).length, 3);
     assert.ok(ratings(tree).every(n => n.props.disabled === false));
     assert.equal(walk(tree).find(n => n.props?.className === 'study-v2-response-back').props.disabled, false);
+  }
+});
+
+test('mobile ratings submit each original response exactly once and distinguish the two Back actions', () => {
+  for (const [feedback, expected] of [
+    ['up', ['easy', 'average', 'hard']],
+    ['down', ['didnt_know', 'forgot', 'too_hard']],
+  ]) {
+    const { tree, calls } = render('idle', { feedback, mobileStudy: true });
+    assert.equal(text(walk(tree).find(n => n.props?.className === 'study-v2-response-back')), '← Back to responses');
+    for (const button of ratings(tree)) button.props.onClick();
+    assert.deepEqual(calls, expected.map(value => ['save', value]));
+    assert.ok(ratings(render('saving', { feedback, mobileStudy: true }).tree).every(n => n.props.disabled));
   }
 });

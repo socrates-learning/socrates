@@ -82,7 +82,7 @@ test('Flag UX reloads per candidate and persists with RLS upsert and delete', ()
 
 test('Study controls remove Add to this while preserving Flag and scheduling contracts', () => {
   const controls = planner.slice(
-    planner.indexOf('const studyCardActions'),
+    planner.indexOf('const answerActions'),
     planner.indexOf('return (', planner.indexOf('const studyCardActions'))
   );
   assert.doesNotMatch(controls, /Add to this|openAddToThis/);

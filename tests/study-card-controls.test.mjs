@@ -16,7 +16,7 @@ const feedbackMigration = readFileSync(
   'utf8'
 );
 const controls = planner.slice(
-  planner.indexOf('const studyCardActions'),
+  planner.indexOf('const answerActions'),
   planner.indexOf('return (', planner.indexOf('const studyCardActions'))
 );
 const questionFront = planner.slice(
@@ -268,4 +268,31 @@ test('six-response persistence and Review Concept remain on their existing paths
   assert.match(planner, /\.rpc\('record_study_session_attempt'/);
   assert.match(planner, /recordPersonalStudyAttempt\(supabase/);
   assert.match(planner, />\s*Review Concept\s*<\/button>/);
+});
+
+test('mobile Study and Cram keep all three top controls without changing desktop Cram or personal privacy', () => {
+  const StudySuggestion = () => null;
+  const QuestionPersonalNote = () => null;
+  const js = ts.transpileModule(controls + '\nglobalThis.actions = studyCardActions;', {
+    compilerOptions: { module: ts.ModuleKind.CommonJS, jsx: ts.JsxEmit.ReactJSX, target: ts.ScriptTarget.ES2022 },
+  }).outputText;
+  for (const mobileStudy of [false, true]) for (const cram_mode of [false, true]) {
+    for (const isAnswerVisible of [false, true]) for (const kind of ['personal', 'official']) {
+      const ctx = {
+        require: () => jsxRuntime, exports: {}, mobileStudy, deck: { cram_mode },
+        hasStudyCandidate: true, isAnswerVisible, userId: 'learner', activeLibrary: { id: 'library' },
+        studyCandidate: { kind, candidateId: 'card', questionId: 'official-question' },
+        studySubmissionStatus: 'idle', candidateFlag: false, isCandidateFlagLoading: false,
+        conceptReviewTriggerRef: {}, openStudyConceptReview() {}, StudySuggestion, QuestionPersonalNote,
+      };
+      vm.runInNewContext(js, ctx);
+      const buttons = React.Children.toArray(ctx.actions.props.children);
+      assert.equal(buttons.length, 2 + Number(mobileStudy || !cram_mode) + Number(!mobileStudy));
+      assert.ok(buttons.some(b => b.props.className?.includes('study-v2-flag-action')));
+      assert.equal(buttons.at(-1).props.children, 'Exit');
+      const suggestion = buttons.find(b => b.type === StudySuggestion);
+      assert.equal(Boolean(suggestion), mobileStudy || !cram_mode);
+      if (suggestion) assert.equal(suggestion.props.questionId, kind === 'official' ? 'official-question' : null);
+    }
+  }
 });

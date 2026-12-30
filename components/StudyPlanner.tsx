@@ -24,6 +24,7 @@ import ConceptMediaContent from '@/components/ConceptMediaContent';
 import { LearnerHeader, LibrarySubjectSwitcher, PlannerFallback, type LearnerHeaderPrefix, type LearnerNavIcon, type HeaderItem } from '@/components/study-planner/LearnerShell';
 import { PlannerStats } from '@/components/study-planner/PlannerStats';
 import statsStyles from '@/components/study-planner/StatsProgress.module.css';
+import { RevealHint, useMobileStudy } from './study-planner/MobileStudy';
 import { StudyModeStyles } from '@/components/study-planner/StudyModeStyles';
 import {
   getBootstrapErrorMessage,
@@ -446,6 +447,7 @@ export function StudyPlanner({
     initialDeckData?.learnerProgressError || ''
   );
   const [studyCandidate, setStudyCandidate] = useState<StudyCandidate | null>(null);
+  const mobileStudy = useMobileStudy(mode === 'study' && Boolean(studyCandidate?.answer));
   const [isStudySequenceComplete, setIsStudySequenceComplete] = useState(false);
   const [studyStartFailure, setStudyStartFailure] = useState<
     Exclude<StudySessionStartOutcome['kind'], 'started'> | null
@@ -2387,8 +2389,8 @@ export function StudyPlanner({
           ? 'Study Mode could not be started. Please try again.'
           : 'This deck does not currently contain an eligible published Question or selected personal Card.';
 
-    const studyCardActions = (
-      <div className="study-v2-card-actions" aria-label="Study card controls">
+    const answerActions = (
+      <>
         {hasStudyCandidate && isAnswerVisible && (
           <button
             aria-label="Back to question"
@@ -2407,6 +2409,21 @@ export function StudyPlanner({
         {hasStudyCandidate && isAnswerVisible && studyCandidate?.kind === 'official' && userId && activeLibrary && (
           <QuestionPersonalNote key={`${userId}:${activeLibrary.id}:${studyCandidate.questionId}`} userId={userId} libraryId={activeLibrary.id} questionId={studyCandidate.questionId} buttonClassName="study-v2-context-action" />
         )}
+      </>
+    );
+    const reviewConceptButton = studyCandidate?.kind === 'official' && activeLibrary?.id && (
+        <button
+          ref={conceptReviewTriggerRef}
+          type="button"
+          onClick={openStudyConceptReview}
+        >
+          Review Concept
+        </button>
+    );
+
+    const studyCardActions = (
+      <div className="study-v2-card-actions" aria-label="Study card controls">
+        {!mobileStudy && answerActions}
         {hasStudyCandidate && (
           <button
             aria-pressed={Boolean(candidateFlag)}
@@ -2424,7 +2441,7 @@ export function StudyPlanner({
             {isCandidateFlagLoading ? 'Loading…' : 'Flag'}
           </button>
         )}
-        {hasStudyCandidate && studyCandidate && userId && activeLibrary && !deck?.cram_mode && (
+        {hasStudyCandidate && studyCandidate && userId && activeLibrary && (mobileStudy || !deck?.cram_mode) && (
           <StudySuggestion key={`${userId}:${activeLibrary.id}:${studyCandidate.candidateId}`} libraryId={activeLibrary.id}
             questionId={studyCandidate.kind === 'official' ? studyCandidate.questionId : null} disabled={studySubmissionStatus !== 'idle'} />
         )}
@@ -2445,7 +2462,7 @@ export function StudyPlanner({
     return (
       <>
         <LearnerHeader classPrefix="study-v2" brandHref="/" onHomeClick={handleHomeClick} items={items} />
-        <main className="study-v2-page">
+        <main className={mobileStudy ? 'study-v2-page phone-session' : 'study-v2-page'}>
           <section className="study-v2-shell" aria-label="Study Mode">
             <article
               aria-label={
@@ -2509,24 +2526,27 @@ export function StudyPlanner({
                   </div>
                 </div>
               ) : !isAnswerVisible ? (
-                <div className="study-v2-question-content" data-front-size={getStudyFrontSize(studyCandidate)} style={studyCandidate?.kind === 'official' && (studyCandidate.mediaHint?.front || questionMarkdownKind(studyCandidate.prompt, studyCandidate.promptFormat) === 'block') ? { justifyContent: 'flex-start' } : undefined}>
-                  {studyCandidate?.kind === 'personal' && studyCandidate.personalConceptId === null
-                    ? <MarkdownContent markdown={studyCandidate.prompt} mode="card" interactiveLinks={false} />
-                    : studyCandidate?.kind === 'official' && questionMarkdownKind(studyCandidate.prompt, studyCandidate.promptFormat) === 'block'
-                      ? <>
-                        <h1 className="study-v2-sr-only">Question</h1>
-                        <MarkdownContent markdown={studyCandidate.prompt} mode="question" format={studyCandidate.promptFormat} interactiveLinks={false} />
-                      </>
-                      : <h1 style={studyCandidate?.kind === 'official' && studyCandidate.mediaHint?.front ? { margin: '0 auto', flexShrink: 0 } : undefined}>{studyCandidate?.kind === 'official' ? <MarkdownContent markdown={studyCandidate.prompt} mode="question" format={studyCandidate.promptFormat} interactiveLinks={false} /> : studyCandidate?.prompt}</h1>}
-                  {studyCandidate?.kind === 'official' && <QuestionMediaContent questionId={studyCandidate.questionId} hint={studyCandidate.mediaHint} surface="front" prompt={studyCandidate.prompt} answer={studyCandidate.answer} presentation="study" />}
-                  {studyCandidate?.kind === 'personal' && studyCandidate.personalConceptId === null && <PersonalCardMediaContent cardId={studyCandidate.cardId} side="front" front={studyCandidate.prompt} back={studyCandidate.answer} />}
-                  <p
-                    className="study-v2-sr-only"
-                    id="study-card-reveal-instruction"
-                  >
-                    Press Enter or Space, or activate the card, to reveal the answer.
-                  </p>
-                </div>
+                <>
+                  <div className="study-v2-question-content" data-front-size={getStudyFrontSize(studyCandidate)} style={studyCandidate?.kind === 'official' && (studyCandidate.mediaHint?.front || questionMarkdownKind(studyCandidate.prompt, studyCandidate.promptFormat) === 'block') ? { justifyContent: 'flex-start' } : undefined}>
+                    {studyCandidate?.kind === 'personal' && studyCandidate.personalConceptId === null
+                      ? <MarkdownContent markdown={studyCandidate.prompt} mode="card" interactiveLinks={false} />
+                      : studyCandidate?.kind === 'official' && questionMarkdownKind(studyCandidate.prompt, studyCandidate.promptFormat) === 'block'
+                        ? <>
+                          <h1 className="study-v2-sr-only">Question</h1>
+                          <MarkdownContent markdown={studyCandidate.prompt} mode="question" format={studyCandidate.promptFormat} interactiveLinks={false} />
+                        </>
+                        : <h1 style={studyCandidate?.kind === 'official' && studyCandidate.mediaHint?.front ? { margin: '0 auto', flexShrink: 0 } : undefined}>{studyCandidate?.kind === 'official' ? <MarkdownContent markdown={studyCandidate.prompt} mode="question" format={studyCandidate.promptFormat} interactiveLinks={false} /> : studyCandidate?.prompt}</h1>}
+                    {studyCandidate?.kind === 'official' && <QuestionMediaContent questionId={studyCandidate.questionId} hint={studyCandidate.mediaHint} surface="front" prompt={studyCandidate.prompt} answer={studyCandidate.answer} presentation="study" />}
+                    {studyCandidate?.kind === 'personal' && studyCandidate.personalConceptId === null && <PersonalCardMediaContent cardId={studyCandidate.cardId} side="front" front={studyCandidate.prompt} back={studyCandidate.answer} />}
+                    <p
+                      className="study-v2-sr-only"
+                      id="study-card-reveal-instruction"
+                    >
+                      Press Enter or Space, or activate the card, to reveal the answer.
+                    </p>
+                  </div>
+                  {mobileStudy && <RevealHint />}
+                </>
               ) : (
                 <>
                   {(studySubmissionStatus === 'save-error' || studySubmissionStatus === 'next-error') && (
@@ -2586,19 +2606,17 @@ export function StudyPlanner({
                         <p>{authoredStudyExplanation}</p>
                       </section>
                     )}
-                    {studyCandidate?.kind === 'official' && activeLibrary?.id && (
-                      <div className="study-v2-review-concept-action">
-                        <button
-                          ref={conceptReviewTriggerRef}
-                          type="button"
-                          onClick={openStudyConceptReview}
-                        >
-                          Review Concept
-                        </button>
-                      </div>
+                    {!mobileStudy && reviewConceptButton && (
+                      <div className="study-v2-review-concept-action">{reviewConceptButton}</div>
                     )}
                   </div>
 
+                  {mobileStudy && (
+                    <div className="study-v2-answer-tools">
+                      {answerActions}
+                      {reviewConceptButton}
+                    </div>
+                  )}
                   {studyFeedback === null ? (
                     <div
                       className={`study-v2-feedback-row${studyCandidate?.kind === 'personal'
@@ -2745,7 +2763,7 @@ export function StudyPlanner({
                             setStudyResponse(null);
                           }}
                         >
-                          ← Back
+                          {mobileStudy ? '← Back to responses' : '← Back'}
                         </button>
                       </div>
                       <div className="study-v2-rating-row">
