@@ -187,7 +187,7 @@ test('historical integrity projector permits only the exact authorization change
 
 test('protected application, learning, media and recovery files remain byte-identical to Production', () => {
   const base = '38cf5bd64b89d412a959d14abc97486d13ea8bd5';
-  const paths = execFileSync('git', ['ls-tree', '-r', '--name-only', base], { encoding: 'utf8' }).trim().split('\n');
+  const paths = execFileSync('git', ['ls-tree', '--full-tree', '-r', '--name-only', base], { encoding: 'utf8' }).trim().split('\n');
   const protectedPaths = paths.filter(path => /^(?:app\/(?:home\.css|page\.tsx|study-creator\/|study\/|cram\/|stats\/|website\/|admin\/|api\/)|components\/(?:StudyPlanner|study-planner\/|StudyCreator|PersonalDeck|PersonalCard|AdminInbox)|lib\/(?:account-deletion|study-|home-|personal-card|standalone-custom-cards|learner-card|topic-placement-graph)|scripts\/reconcile-account-deletions|supabase\/\d{3}_)/.test(path));
   for (const required of ['app/home.css', 'components/StudyPlanner.tsx', 'components/study-planner/StudyGoals.tsx',
     'lib/standalone-custom-cards.ts', 'lib/account-deletion.ts', 'supabase/138_role_management_safeguards.sql',

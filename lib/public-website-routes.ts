@@ -1,4 +1,4 @@
-// Shared website navigation. Access is independently restricted to active Admins.
+// Shared website navigation. Only these exact informational destinations can be opened.
 export const publicWebsiteNavigation = [
   { label: 'Home', href: '/website' },
   { label: 'How It Works', href: '/website/how-it-works' },
@@ -8,8 +8,15 @@ export const publicWebsiteNavigation = [
   { label: 'Contact', href: '/website/contact' },
 ] as const;
 
-export type PublicWebsitePath = typeof publicWebsiteNavigation[number]['href'];
+export const footerNavigation = [...publicWebsiteNavigation, { label: 'FAQ', href: '/website/faq' }] as const;
+export const policyNavigation = [
+  { label: 'Privacy', href: '/website/privacy' },
+  { label: 'Terms', href: '/website/terms' },
+  { label: 'Cookies', href: '/website/cookies' },
+] as const;
+export const websitePaths = [...footerNavigation, ...policyNavigation].map(page => page.href);
+export type PublicWebsitePath = typeof websitePaths[number];
 
 export function isPublicWebsitePath(pathname: string) {
-  return publicWebsiteNavigation.some(page => page.href === pathname);
+  return websitePaths.some(path => path === pathname);
 }

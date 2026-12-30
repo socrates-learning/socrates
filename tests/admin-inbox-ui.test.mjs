@@ -91,3 +91,20 @@ test('deleting one message does not discard unsaved notes on another message',as
  const item=nodes(s.render()).find(n=>n.type==='button'&&n.props['aria-pressed']===false&&text(n).includes('Other request'));item.props.onClick();s.openDelete();s.confirm().props.onClick();await settle();
  assert.equal(s.guard(),false);assert.equal(s.area().props.value,'Retain my unrelated draft');assert.equal(s.calls.find(c=>c[0]==='delete')[2],other.id);
 });
+
+test('Help & Feedback shows permission without disclosing the verified address', async () => {
+  const view = setup({read: async () => [{...record, source:'help', sender_contact:null, can_reply:true}]});
+  await view.load();
+  assert.match(view.text(), /Help & Feedback/);
+  assert.match(view.text(), /Reply permitted via Socrates/);
+  assert.match(view.text(), /Send Reply/);
+  assert.doesNotMatch(view.text(), /Contact not provided|@/);
+});
+
+test('official feedback without permission has a readable source and no composer', async () => {
+  const view = setup({read: async () => [{...record, source:'official_question', sender_contact:null, can_reply:false}]});
+  await view.load();
+  assert.match(view.text(), /Official Question/);
+  assert.match(view.text(), /Replies unavailable/);
+  assert.doesNotMatch(view.text(), /official_question|Send Reply|Reply permitted/);
+});

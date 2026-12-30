@@ -1,11 +1,11 @@
-import type { Metadata } from 'next';
+import { websiteMetadata } from '@/lib/public-website-metadata';
 import Image from 'next/image';
 import { ArrowRight, BookOpen, Brain, Compass, HeartHandshake } from 'lucide-react';
 import PublicInformationPage from '@/components/public-website/PublicInformationPage';
 import shared from '@/components/public-homepage/PublicHomepage.module.css';
 import styles from '@/components/public-website/PublicInformationPage.module.css';
 
-export const metadata: Metadata = { title: 'About | Socrates', description: 'Socrates is built around understanding, retention, accessible education, and learner control.' };
+export const metadata = websiteMetadata('/website/about', 'About | Socrates', 'Socrates is built around understanding, retention, accessible education, and learner control.');
 
 export default function AboutPage() {
   return <PublicInformationPage currentPage="/website/about" eyebrow="The purpose behind Socrates" title="Knowledge worth understanding." introduction="Our mission is to make thoughtful learning more accessible: to help people understand what they study, return to it with purpose, and retain it over time.">
@@ -19,6 +19,6 @@ export default function AboutPage() {
       <article className={styles.card}><span className={styles.icon}><HeartHandshake aria-hidden="true" /></span><h3>Accessible education</h3><p>Work toward clear, usable learning tools and an affordable access model. These are design commitments, not claims of universal availability.</p></article>
       <article className={styles.card}><span className={styles.icon}><Compass aria-hidden="true" /></span><h3>Learner control</h3><p>Keep study choices with the learner. Recommendations explain their evidence, and progress estimates acknowledge uncertainty.</p></article>
     </div></section>
-    <section className={`${styles.section} ${styles.explore}`} aria-labelledby="about-next"><div><h2 id="about-next">See the learning experience.</h2><p>The public website is still in development. Explore the approach behind the existing application.</p></div><a className={shared.goldButton} href="/website/how-it-works">How It Works <ArrowRight size={18} aria-hidden="true" /></a></section>
+    <section className={`${styles.section} ${styles.explore}`} aria-labelledby="about-next"><div><h2 id="about-next">See the learning experience.</h2><p>Explore the approach behind the existing application.</p></div><a className={shared.goldButton} href="/website/how-it-works">How It Works <ArrowRight size={18} aria-hidden="true" /></a></section>
   </PublicInformationPage>;
 }

@@ -30,7 +30,7 @@ function accessFixture({ user = true, role = 'admin', active = true, authError =
     },
   };
   const guard = loadMediaModule('lib/server-website-preview-access.ts', {
-    'server-only': {}, react: { cache: fn => fn },
+    './website-access': { publicInformation: () => false }, 'server-only': {}, react: { cache: fn => fn },
     'next/navigation': { redirect: path => { throw new Error(`redirect:${path}`); } },
     '@/lib/supabase-server': { createSupabaseServerClient: async () => client },
   }).requireAdminWebsitePreview;
@@ -71,7 +71,11 @@ test('layout and homepage each enforce authorization before returning website co
       const pageModule = loadConceptModule(path, {
         'react/jsx-runtime': jsxRuntime,
         '@/components/public-homepage/PublicHomepage': { __esModule: true, default: 'homepage' },
-        '@/lib/server-website-preview-access': { requireAdminWebsitePreview: async () => {
+        '@/lib/website-access': { websiteAccess: () => ({ open:false, published:false }) },
+        '@/lib/public-website-metadata': loadMediaModule('lib/public-website-metadata.ts'),
+        '@/lib/server-website-preview-access': { websiteViewer: async path => {
+          assert.equal(path, '/website'); verified++; if (!allowed) throw new Error('denied'); return true;
+        }, requireAdminWebsitePreview: async () => {
           verified++; if (!allowed) throw new Error('denied');
         } },
       });
@@ -84,7 +88,7 @@ test('layout and homepage each enforce authorization before returning website co
       assert.equal(verified, 1);
       if (path.endsWith('layout.tsx')) {
         assert.equal(pageModule.dynamic, 'force-dynamic');
-        assert.equal(pageModule.metadata.robots.index, false);
+        assert.equal(pageModule.generateMetadata().robots.index, false);
       }
     }
   }

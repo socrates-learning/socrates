@@ -1,6 +1,19 @@
 import type { NextConfig } from 'next';
 
+// The shared Preview environment inherits Production's public Supabase settings.
+// Isolate this review build at compile time, including browser bundles.
+const isolatedReview = process.env.VERCEL_ENV === 'preview' &&
+  process.env.VERCEL_GIT_COMMIT_REF === 'review/consolidated-mobile';
+
 const config: NextConfig = {
+  ...(isolatedReview && {
+    env: {
+      SOCRATES_DISCONNECTED_REVIEW: '1',
+      NEXT_PUBLIC_SUPABASE_URL: 'https://disconnected.invalid',
+      NEXT_PUBLIC_SUPABASE_ANON_KEY: 'disconnected',
+      NEXT_PUBLIC_SITE_URL: 'https://disconnected.invalid',
+    },
+  }),
   serverExternalPackages: ['socrates-media-sharp'],
   outputFileTracingIncludes: {
     '/api/content-media/cards/*/drafts/*': [

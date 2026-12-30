@@ -1,0 +1,86 @@
+.dialog {
+  width: min(42rem, 94vw);
+  max-height: 86dvh;
+  margin: auto;
+  padding: clamp(14px, 3vw, 26px);
+  border: 1px solid var(--appearance-line);
+  border-radius: 16px;
+  color: var(--appearance-text);
+  background: var(--appearance-surface);
+  box-shadow: 0 18px 80px #0004;
+  text-align: left;
+  font: 400 0.96rem/1.5 system-ui, sans-serif;
+  overflow-wrap: anywhere;
+  overscroll-behavior: contain;
+}
+.dialog::backdrop { background: #08152388; }
+.dialog :is(h2,h3,p,section,form,fieldset) { margin: 0; min-width: 0; padding: 0; border: none; color: inherit; }
+.dialog h2 { font: bold 1.4rem Georgia, serif; }
+.dialog h3 { font-size: 1.08rem; }
+.dialog :is(form,fieldset,section,label,.item) { display: grid; gap: 12px; }
+.dialog fieldset { margin-top: 12px; }
+.dialog label { gap: 5px; font-weight: 500; }
+.dialog small { color: var(--appearance-muted); font-size: .84rem; }
+.dialog .bar, .dialog .row { display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; }
+.dialog .bar { padding-bottom: 12px; border-bottom: 1px solid var(--appearance-line); margin-bottom: 8px; }
+.dialog :is(button,input,select,textarea), .entry {
+  background: var(--appearance-surface);
+  color: var(--appearance-text);
+  border: 1px solid var(--appearance-line);
+  border-radius: 9px;
+  padding: 9px 12px;
+  font: inherit;
+  min-width: 0;
+  width: 100%;
+  max-width: 100%;
+  min-height: 42px;
+}
+.dialog .row > * { flex: 1 1 9rem; }
+.dialog button, .entry { cursor: pointer; width: auto; font-weight: 600; color: var(--appearance-link); }
+.entry { font-size: 0.9rem; }
+.dialog button:is(:hover,[aria-pressed=true],[type=submit]), .entry:hover { border-color: currentColor; background: color-mix(in srgb,var(--appearance-link) 10%,var(--appearance-surface)); }
+.dialog button:disabled { opacity: .55; cursor: default; }
+.dialog :focus-visible,.entry:focus-visible { outline: 3px solid var(--appearance-focus); outline-offset: 2px; }
+.dialog .item { text-align: left; gap: 3px; white-space: normal; }
+.dialog .check { display: flex; align-items: flex-start; gap: 10px; padding: 6px 0; cursor: pointer; }
+.dialog .check input { flex: none; margin: 4px 0 0; padding: 0; width: 16px; height: 16px; min-height: 16px; }
+.dialog textarea { min-height: 80px; resize: vertical; }
+.dialog .copy { padding: 12px; border: 1px solid var(--appearance-line); border-radius: 10px; white-space: pre-wrap; }
+.dialog p { white-space: pre-wrap; }
+
+/* Home normally gives dialogs the navigation rail palette. Only Trial
+   needs the Community surface and Creator Studio's Official Light defaults. */
+:global(:root[data-appearance="light"]) .trial {
+  --appearance-surface: var(--theme-surface, #fffdf8);
+  --appearance-text: var(--theme-text, #162b40);
+  --appearance-muted: var(--theme-muted, #52677b);
+  --appearance-line: var(--theme-line, #ded5c7);
+  --appearance-link: var(--theme-heading, #80613a);
+  --appearance-focus: var(--theme-heading, #80613a);
+}
+
+:global([data-home-dashboard]) .dialog.trial {
+  background: var(--appearance-surface);
+  color: var(--appearance-text);
+  border-color: var(--appearance-line);
+}
+
+.dialog.trial :is(select, textarea, button) {
+  border-color: color-mix(in srgb, var(--appearance-text) 60%, var(--appearance-surface));
+}
+
+:global([data-home-dashboard]) .dialog.trial :focus-visible {
+  outline: 3px solid var(--appearance-focus);
+  outline-offset: 3px;
+}
+
+.dialog[open] { display:flex; flex-direction:column; overflow:hidden; }
+.dialog > .bar { flex:none; }
+.scroll {
+  min-height:0;
+  overflow:auto;
+  overscroll-behavior:contain;
+  margin:0 -6px;
+  padding:6px;
+  scroll-padding-block:8px;
+}

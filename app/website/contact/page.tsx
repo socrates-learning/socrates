@@ -1,9 +1,9 @@
-import type { Metadata } from 'next';
+import { websiteMetadata } from '@/lib/public-website-metadata';
 import { ArrowRight, Info, MessageSquare, UserRound } from 'lucide-react';
 import PublicInformationPage from '@/components/public-website/PublicInformationPage';
 import styles from '@/components/public-website/PublicInformationPage.module.css';
 
-export const metadata: Metadata = { title: 'Contact | Socrates', description: 'Contact and feedback availability for the Socrates public website. Public submissions and message delivery are not open yet.' };
+export const metadata = websiteMetadata('/website/contact', 'Contact | Socrates', 'Contact and feedback availability for the Socrates public website. Public submissions and message delivery are not open yet.');
 
 export default function ContactPage() {
   return <PublicInformationPage currentPage="/website/contact" eyebrow="Keep in touch" title="A place for conversation. Soon." introduction="Questions and feedback will help shape Socrates. Our public contact experience is still being prepared, and we are not accepting website submissions yet.">
@@ -14,6 +14,6 @@ export default function ContactPage() {
         <article className={styles.card}><h3>Exploring Socrates for the first time?</h3><p>You can read about the learning experience, existing features, and planned package model. Public registration and purchases are not open.</p><a className={styles.textLink} href="/website/features">Explore the features <ArrowRight size={17} aria-hidden="true" /></a></article>
       </div>
     </section>
-    <section className={styles.section} aria-labelledby="contact-availability"><div className={styles.notice}><Info size={23} aria-hidden="true" /><div><h2 id="contact-availability">No public submissions yet</h2><p>The public website is still in development. Contact details will be published when the channel is ready.</p></div></div></section>
+    <section className={styles.section} aria-labelledby="contact-availability"><div className={styles.notice}><Info size={23} aria-hidden="true" /><div><h2 id="contact-availability">No public submissions yet</h2><p>Contact details will be published when the channel is ready.</p></div></div></section>
   </PublicInformationPage>;
 }

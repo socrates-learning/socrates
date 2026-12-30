@@ -102,6 +102,35 @@ export function preservationFingerprint(sql, targets, tableDigests = false, attr
     }).sort();
     protectedRows.push([name, digest(JSON.stringify(normalized))]);
   }
+  // Preserve all unrelated Community material. Only the target's item tree,
+  // pilot membership, ratings and event attribution can be removed.
+  if (sql("select exists(select from pg_tables where schemaname='community')") === 't') {
+    const removed = new Set();
+    for (const name of ['items','versions','events','ratings','pilot']) {
+      const values = JSON.parse(sql(`select coalesce(json_agg(to_jsonb(t)),'[]') from community."${name}" t`));
+      const retained = [];
+      for (const row of values) {
+        if (name === 'items' && ids.has(row.owner_id)) {
+          removed.add(row.id);
+          continue;
+        }
+        if (removed.has(row.item) || ids.has(row.member) || ids.has(row.reviewer)) continue;
+        if (ids.has(row.actor)) row.actor = null;
+        retained.push(JSON.stringify(row));
+      }
+      protectedRows.push(['community.' + name, digest(JSON.stringify(retained.sort()))]);
+    }
+  }
+  if (sql("select exists(select from pg_tables where schemaname='packages')") === 't') {
+    for (const name of ['pilot','libraries','catalog','editions','coverage','rules','grants','awards','pending','projected','history']) {
+      const values = JSON.parse(sql(`select coalesce(json_agg(to_jsonb(t)),'[]') from packages."${name}" t`));
+      const kept = values.filter(row => !ids.has(row.member)).map(row => {
+        if (ids.has(row.actor)) row.actor = null;
+        return JSON.stringify(row);
+      });
+      protectedRows.push(['packages.' + name, digest(JSON.stringify(kept.sort()))]);
+    }
+  }
   // S9 holds contain no identities and must change on deletion. Preserve
   // every other learner's measurements and the exact milestone policy.
   if (sql("select exists(select from pg_tables where schemaname='peer_stats')") === 't') {
@@ -164,6 +193,22 @@ async function reconcileLocked(env, checkpoint, directory) {
           execute format('select count(*) from public.%I where %I=$1',r.relname,r.attname) into n using ${literal(id)}::uuid;
           if n<>0 then raise exception 'Residual owner reference'; end if;
         end loop;
+        if exists(select from pg_tables where schemaname='community') then
+          if exists(select from community.items where owner_id=${literal(id)}::uuid)
+            or exists(select from community.pilot where member=${literal(id)}::uuid)
+            or exists(select from community.ratings where reviewer=${literal(id)}::uuid)
+            or exists(select from community.events where actor=${literal(id)}::uuid)
+          then raise exception 'Residual Community records'; end if;
+        end if;
+        if exists(select from pg_tables where schemaname='packages') then
+          if exists(select from packages.pilot where member=${literal(id)}::uuid)
+            or exists(select from packages.projected where member=${literal(id)}::uuid)
+            or exists(select from packages.history where actor=${literal(id)}::uuid or member=${literal(id)}::uuid)
+            or exists(select from packages.pending where member=${literal(id)}::uuid)
+            or exists(select from packages.awards where member=${literal(id)}::uuid)
+            or exists(select from packages.grants where member=${literal(id)}::uuid)
+          then raise exception 'Residual package evidence'; end if;
+        end if;
         if exists(select from pg_tables where schemaname='peer_stats') then
           if exists(select from peer_stats.exposure where learner=${literal(id)}::uuid)
             or exists(select from peer_stats.observation where learner=${literal(id)}::uuid)

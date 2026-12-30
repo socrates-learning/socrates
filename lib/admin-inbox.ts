@@ -5,11 +5,13 @@ export const INBOX_STATUSES = ['New', 'In Review', 'Resolved'] as const;
 export const INBOX_NOTE_LIMIT = 10000;
 export type InboxStatus = typeof INBOX_STATUSES[number];
 export type InboxMessage = {
+  generation?: number; unread?: boolean; can_reply?: boolean; dismissed?: boolean;
+  history?: { id:string; body:string; direction:'in'|'out'; at:string; state:string }[];
   id: string; subject: string; content: string; category: typeof INBOX_CATEGORIES[number]; source: string;
   sender_name: string | null; sender_contact: string | null; question_id: string | null; topic_id: string | null;
-  submitted_at: string; updated_at: string; status: InboxStatus; admin_notes: string; revision: string;
+  submitted_at: string; updated_at: string; status: InboxStatus; admin_notes: string; revision: string; dismiss?: boolean;
 };
-export type InboxDraft = { status: InboxStatus; notes: string; revision: string };
+export type InboxDraft = { status: InboxStatus; notes: string; revision: string; dismiss?: boolean };
 const uuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 export function requireInboxMessage(value: unknown): InboxMessage {
@@ -29,7 +31,7 @@ export async function loadInboxMessages(client: SupabaseClient, signal: AbortSig
   const pageSize = 200;
   // Read every page, rather than silently dropping records at the Data API cap.
   for (let offset = 0; ; offset += pageSize) {
-    const { data, error } = await client.rpc('get_admin_inbox_messages').range(offset, offset + pageSize - 1).abortSignal(signal);
+    const { data, error } = await client.rpc('inbox_threads').range(offset, offset + pageSize - 1).abortSignal(signal);
     if (error) throw error;
     if (!Array.isArray(data)) throw new Error('Inbox data could not be verified.');
     messages.push(...data.map(requireInboxMessage));
@@ -39,7 +41,7 @@ export async function loadInboxMessages(client: SupabaseClient, signal: AbortSig
 
 export async function saveInboxMessage(client: SupabaseClient, id: string, draft: InboxDraft): Promise<InboxMessage> {
   if (!uuid.test(id) || !uuid.test(draft.revision) || !INBOX_STATUSES.includes(draft.status) || typeof draft.notes !== 'string' || draft.notes.length > INBOX_NOTE_LIMIT) throw new Error('Invalid message status or administrator notes.');
-  const { data, error } = await client.rpc('save_admin_inbox_message', { p_id: id, p_status: draft.status, p_admin_notes: draft.notes, p_expected_revision: draft.revision });
+  const { data, error } = await client.rpc(draft.dismiss === undefined ? 'save_admin_inbox_message' : 'review_question_feedback', { ...(draft.dismiss === undefined ? {} : { p_dismiss: draft.dismiss }), p_id: id, p_status: draft.status, p_admin_notes: draft.notes, p_expected_revision: draft.revision });
   if (error) throw error;
   const saved = requireInboxMessage(data);
   if (saved.id !== id || saved.revision === draft.revision || saved.status !== draft.status || saved.admin_notes !== draft.notes) throw new Error('The message save could not be confirmed. Reload before trying again.');
@@ -62,9 +64,18 @@ export function inboxDeletionError(error: unknown) {
 export function filterInboxMessages(messages: InboxMessage[], query: string, category: string, status: string) {
   const search = query.trim().toLocaleLowerCase();
   return messages.filter(m => (!category || m.category === category) && (!status || m.status === status)
-    && `${m.subject} ${m.sender_name ?? ''} ${m.sender_contact ?? ''} ${m.content}`.toLocaleLowerCase().includes(search));
+    && `${m.subject} ${m.sender_name ?? ''} ${m.sender_contact ?? ''} ${m.content} ${m.history?.map(entry => entry.body).join(' ') ?? ''}`.toLocaleLowerCase().includes(search));
 }
-export const inboxSourceLabel = (source: string) => source === 'website' ? 'Website' : source === 'study_mode' ? 'Study Mode' : source.replaceAll('_', ' ');
+export function inboxSourceLabel(source: string) {
+  switch (source) {
+    case 'help': return 'Help & Feedback';
+    case 'official_question': return 'Official Question';
+    case 'study_mode': return 'Study Mode';
+    case 'website': return 'Website';
+    case 'website_contact': return 'Website Contact';
+    default: return source.replaceAll('_', ' ');
+  }
+}
 export function inboxError(error: unknown) {
   const code = (error as { code?: string } | null)?.code;
   if (code === '40001') return 'This message changed or is unavailable. Your edits are retained. Reload messages to review the latest version.';

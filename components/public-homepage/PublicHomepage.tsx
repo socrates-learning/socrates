@@ -63,7 +63,7 @@ export default function PublicHomepage({ authenticated = false }: { authenticate
 
       <section className={styles.tools} aria-labelledby="tools-title">
         <div className={`${styles.container} ${styles.toolsInner}`}>
-          <div className={styles.toolsCopy}><h2 id="tools-title">Powerful Tools <br />for Real Learning</h2><p>Socrates combines proven learning strategies with modern technology to help you study more efficiently and remember more.</p><a className={styles.navyButton} href="#features">Explore Features<ArrowRight size={18} aria-hidden="true" /></a></div>
+          <div className={styles.toolsCopy}><h2 id="tools-title">Powerful Tools <br />for Real Learning</h2><p>Socrates combines proven learning strategies with modern technology to help you study more efficiently and remember more.</p><a className={styles.navyButton} href="/website/features">Explore Features<ArrowRight size={18} aria-hidden="true" /></a></div>
           <div className={styles.showcase} aria-label="Socrates application previews">
             <figure className={styles.dashboardShot}><Image src={publicApplicationPreviews.dashboard.src} alt={publicApplicationPreviews.dashboard.alt} width={publicApplicationPreviews.dashboard.width} height={publicApplicationPreviews.dashboard.height} sizes="(max-width: 700px) 90vw, 60vw" /><figcaption>{publicApplicationPreviews.dashboard.caption}</figcaption></figure>
             <figure className={styles.studyShot}><Image src={publicApplicationPreviews.study.src} alt={publicApplicationPreviews.study.alt} width={publicApplicationPreviews.study.width} height={publicApplicationPreviews.study.height} sizes="(max-width: 700px) 70vw, 32vw" /><figcaption>{publicApplicationPreviews.study.caption}</figcaption></figure>
@@ -76,7 +76,7 @@ export default function PublicHomepage({ authenticated = false }: { authenticate
       <section className={styles.learners} id="about" aria-labelledby="learners-title">
         <Image className={styles.learnersBackground} src="/images/socrates-header-mountains.jpg" alt="" fill sizes="100vw" />
         <div className={`${styles.container} ${styles.learnersInner}`}>
-          <div className={styles.learnersCopy}><h2 id="learners-title">Made for Learners <br />Who Want More</h2><p>Whether you’re in nursing, medicine, or any field that requires deep understanding, Socrates helps you build the knowledge and confidence to succeed.</p><a className={styles.navyButton} href="#how-it-works"><CirclePlay size={17} aria-hidden="true" />See How It Works</a></div>
+          <div className={styles.learnersCopy}><h2 id="learners-title">Made for Learners <br />Who Want More</h2><p>Whether you’re in nursing, medicine, or any field that requires deep understanding, Socrates helps you build the knowledge and confidence to succeed.</p><a className={styles.navyButton} href="/website/how-it-works"><CirclePlay size={17} aria-hidden="true" />See How It Works</a></div>
           <div className={styles.learnerCards}>{audiences.map(audience => <article key={audience.title} className={styles.learnerCard}>
             <Image src={`/images/${audience.image}`} alt={audience.alt} width={600} height={400} sizes="(max-width: 600px) 90vw, (max-width: 1000px) 30vw, 21vw" />
             <div><h3>{audience.title}</h3><p>{audience.description}</p></div>
@@ -88,7 +88,7 @@ export default function PublicHomepage({ authenticated = false }: { authenticate
         <Image className={styles.owlBackground} src="/images/homepage-owl-background.png" alt="" fill sizes="100vw" />
         <div className={styles.closingShade} />
         <div className={`${styles.container} ${styles.closingInner}`}>
-          <div className={styles.closingCopy}><p className={styles.eyebrow}>Invest in your future</p><h2 id="closing-title">Ready to start learning smarter?</h2><p>Join Socrates and take the next step toward your goals.</p><div className={styles.actions}><GetStarted /><a className={styles.outlineButton} href={authenticated ? '/' : '/login'}>{authenticated ? 'Back to App' : 'Sign In'}</a></div></div>
+          <div className={styles.closingCopy}><p className={styles.eyebrow}>Invest in your future</p><h2 id="closing-title">Ready to start learning smarter?</h2><p>Explore how Socrates can support your next study goal.</p><div className={styles.actions}><GetStarted /><a className={styles.outlineButton} href={authenticated ? '/' : '/login'}>{authenticated ? 'Back to App' : 'Sign In'}</a></div></div>
           <p className={styles.closingSignature}>Knowledge<br />opens new horizons.</p>
         </div>
       </section>

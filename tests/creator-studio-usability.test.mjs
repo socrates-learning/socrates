@@ -93,6 +93,8 @@ function compileCreatorChrome() {
       if (name === '@/components/StudyCreatorFlaggedBrowser') {
         return { StudyCreatorFlaggedBrowser: () => null };
       }
+      if (name === '../CommunityPilot') return {default: () => null};
+      if (name === '../Packages') return {default: () => null};
       throw new Error(`Unexpected import: ${name}`);
     },
   };

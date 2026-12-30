@@ -9,6 +9,7 @@ function fixture() {
   let authCalls = 0;
   const response = (kind, value) => ({ kind, value, headers: new Headers(), cookies: { set() {} } });
   const { proxy } = loadConceptModule('proxy.ts', {
+    '@/lib/website-access': { websiteAccess: () => ({ open:false, published:false }), publicInformation: () => false },
     'next/server': { NextResponse: { next: value => response('next', value), redirect: value => response('redirect', value) } },
     '@supabase/ssr': { createServerClient: () => ({ auth: { getClaims: async () => { authCalls++; return { data: { claims: null } }; } } }) },
     '@/lib/request-auth-context': loadMediaModule('lib/request-auth-context.ts'),

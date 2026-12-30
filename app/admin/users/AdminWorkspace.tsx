@@ -5,7 +5,7 @@ import { usePathname } from 'next/navigation';
 import { ConceptQuality } from '../concept-quality/ConceptQuality';
 import css from '../concept-quality/quality.module.css';
 import { ChartColumn, Mail, Users } from 'lucide-react';
-import { AdminInbox } from './AdminInbox';
+import { AdminInbox, InboxCount } from './AdminInbox';
 import styles from './AdminUsers.module.css';
 
 const tabs = ['users', 'inbox', 'quality'] as const;
@@ -13,12 +13,12 @@ type Tab = typeof tabs[number];
 
 export function AdminWorkspace({ children }: { children: ReactNode }) {
   const path = usePathname();
-  const [tab, setTab] = useState<Tab>(path === '/admin/concept-quality' ? 'quality' : 'users');
-  const [inboxVisited, setInboxVisited] = useState(false);
+  const [tab, setTab] = useState<Tab>(path === '/admin/concept-quality' ? 'quality' : path === '/admin/inbox' ? 'inbox' : 'users');
+  const [inboxVisited, setInboxVisited] = useState(path === '/admin/inbox');
   const selectTab = useCallback((next: Tab) => {
     if (next === 'inbox') setInboxVisited(true);
     setTab(next);
-    const url = next === 'quality' ? '/admin/concept-quality' : '/admin/users';
+    const url = next === 'quality' ? '/admin/concept-quality' : next === 'inbox' ? '/admin/inbox' : '/admin/users';
     if (window.location.pathname !== url) window.history.replaceState(null, '', url);
   }, []);
   const openInbox = useCallback(() => selectTab('inbox'), [selectTab]);
@@ -41,7 +41,7 @@ export function AdminWorkspace({ children }: { children: ReactNode }) {
       </div>
       <div className={`${styles.tabs} ${css.tabs}`} role="tablist" aria-label="Admin workspace">
         <button type="button" role="tab" id="admin-tab-users" aria-controls="admin-panel-users" aria-selected={tab === 'users'} tabIndex={tab === 'users' ? 0 : -1} onKeyDown={navigateTabs} onClick={() => selectTab('users')}><Users aria-hidden="true" />User Management</button>
-        <button type="button" role="tab" id="admin-tab-inbox" aria-controls="admin-panel-inbox" aria-selected={tab === 'inbox'} tabIndex={tab === 'inbox' ? 0 : -1} onKeyDown={navigateTabs} onClick={openInbox}><Mail aria-hidden="true" />Inbox</button>
+        <button type="button" role="tab" id="admin-tab-inbox" aria-controls="admin-panel-inbox" aria-selected={tab === 'inbox'} tabIndex={tab === 'inbox' ? 0 : -1} onKeyDown={navigateTabs} onClick={openInbox}><Mail aria-hidden="true" />Inbox<InboxCount /></button>
         <button type="button" role="tab" id="admin-tab-quality" aria-controls="admin-panel-quality" aria-selected={tab === 'quality'} tabIndex={tab === 'quality' ? 0 : -1} onKeyDown={navigateTabs} onClick={() => selectTab('quality')}><ChartColumn aria-hidden="true" />Concept Quality</button>
       </div>
       <div id="admin-panel-users" role="tabpanel" aria-labelledby="admin-tab-users" hidden={tab !== 'users'} className={styles.tabPanel}>{children}</div>

@@ -1,6 +1,6 @@
 'use client';
 
-import { createContext, useContext, useId, useRef, type ReactNode } from 'react';
+import { createContext, useContext, useEffect, useId, useRef, type ReactNode } from 'react';
 import styles from './PublicHomepage.module.css';
 
 const ComingSoonContext = createContext<(trigger: HTMLButtonElement) => void>(() => {});
@@ -11,6 +11,14 @@ export function PublicWebsiteActions({ children }: { children: ReactNode }) {
   const trigger = useRef<HTMLButtonElement | null>(null);
   const titleId = useId();
   const messageId = useId();
+
+  // A redirect from the signed-out dashboard inherits its fragment in the browser.
+  useEffect(() => {
+    const { pathname, search, hash } = window.location;
+    if (pathname === '/website' && /^#(stats(-history|-flagged|-algorithm)?|set-up-deck)$/.test(hash)) {
+      window.location.replace('/login?next=' + encodeURIComponent('/' + search + hash));
+    }
+  }, []);
 
   function openComingSoon(button: HTMLButtonElement) {
     if (!dialog.current || dialog.current.open) return;
@@ -24,7 +32,7 @@ export function PublicWebsiteActions({ children }: { children: ReactNode }) {
     <dialog ref={dialog} className={styles.comingSoonDialog} aria-labelledby={titleId} aria-describedby={messageId}
       onClose={() => trigger.current?.focus()}>
       <h2 id={titleId}>Coming Soon</h2>
-      <p id={messageId}>Public registration is coming soon. Socrates currently uses administrator-provided accounts.</p>
+      <p id={messageId}>Public registration is not yet available. If an administrator provided your account, use Sign In to access Socrates.</p>
       <button ref={closeButton} className={styles.navyButton} type="button" onClick={() => dialog.current?.close()}>Got it</button>
     </dialog>
   </ComingSoonContext.Provider>;
