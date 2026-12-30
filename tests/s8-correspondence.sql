@@ -2,6 +2,7 @@
 set local socrates.synthetic='s8';
 do $test$
 declare
+ session_key uuid:=gen_random_uuid();
  a uuid; b uuid; learner uuid; addr text; root uuid; key uuid:=gen_random_uuid(); outbound uuid:=gen_random_uuid();
  ev uuid:=gen_random_uuid(); ref uuid; rev uuid; saved jsonb; q record; report uuid; original_count bigint;
 begin
@@ -23,8 +24,9 @@ begin
  select q1.id,q1.concept_id,l.library_id into strict q from public.questions q1 join public.concept_placements p on p.concept_id=q1.concept_id
  join public.library_nodes l on l.id=p.library_node_id join public.user_libraries u on u.library_id=l.library_id
  where q1.status='published' and u.user_id=learner limit 1;
- report:=public.submit_study_card_feedback(q.id,q.concept_id,null,'error','Synthetic correction',ev,q.library_id);
- assert public.submit_study_card_feedback(q.id,q.concept_id,null,'error','Synthetic correction',ev,q.library_id)=report;
+ insert into public.study_sessions(id,user_id,library_id,answered_count) values(session_key,learner,q.library_id,0);
+ report:=public.submit_study_card_feedback(q.id,q.concept_id,session_key,'error','Synthetic correction',ev,q.library_id);
+ assert public.submit_study_card_feedback(q.id,q.concept_id,session_key,'error','Synthetic correction',ev,q.library_id)=report;
  perform set_config('request.jwt.claim.sub',a::text,true);
  select x into strict saved from public.inbox_threads() x where x->>'id'=report::text;
  assert saved->>'concept_id'=q.concept_id::text and not (saved->>'can_reply')::boolean;
@@ -71,6 +73,11 @@ begin
  perform public.submit_help(gen_random_uuid(),'Other','Last',false);
  begin perform public.submit_help(gen_random_uuid(),'Other','Over limit',false); raise exception 'Quota bypass'; exception when sqlstate 'P0429' then null; end;
  assert (select count(*) from public.review_attempts)=original_count;
+ assert exists(select from public.study_card_feedback where id=report and study_session_id=session_key);
+ begin
+  delete from public.study_sessions where id=session_key;
+  raise exception 'Session restriction bypassed';
+ exception when foreign_key_violation then null; end;
  update public.account_deletion_state set state='pending',requested_at=now(),receipt_hash=encode(sha256(convert_to(gen_random_uuid()::text,'UTF8')),'hex') where user_id=learner;
  begin perform public.submit_help(gen_random_uuid(),'Other','Blocked',true); raise exception 'Pending writer'; exception when insufficient_privilege then null; end;
  delete from auth.users where id=learner;

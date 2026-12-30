@@ -1,6 +1,7 @@
 -- Requires 066, 128/129/131, active-account and official access contracts through 143.
 begin;
 set local lock_timeout='5s';
+lock table public.admin_inbox_messages, public.study_card_feedback in share row exclusive mode;
 do $$ begin
  if not exists(select from public.mastery_measurement_versions where version=6 and threshold=.75)
  or to_regprocedure('public.admin_concept_quality()') is null
@@ -8,6 +9,21 @@ do $$ begin
 end $$;
 create schema correspondence;
 revoke all on schema correspondence from public,anon,authenticated,service_role;
+
+-- 127 deletes sessions before the Auth cascade. Remove only the departing
+-- user's linked reports during that purge so the normal session RESTRICT
+-- constraint stays intact. The thread and its dependants cascade with the report.
+create function correspondence.purge_session_feedback() returns trigger
+language plpgsql security invoker set search_path='' as $$
+begin
+ if public.m127_purging(new.user_id) then
+  delete from public.study_card_feedback where user_id=new.user_id and study_session_id is not null;
+ end if;
+ return new;
+end $$;
+create trigger purge_session_feedback after update of purge_xid on public.account_deletion_state
+for each row when (new.state='pending' and new.purge_xid is not null and old.purge_xid is distinct from new.purge_xid)
+execute function correspondence.purge_session_feedback();
 
 -- One reference per source record. No copies of historical bodies, addresses or notes.
 create table correspondence.thread(
