@@ -1,3 +1,4 @@
+import {beforeCommunityStudy} from './before-community-study.mjs';
 const edits = [
   [
     "import { PlannerStats } from '@/components/study-planner/PlannerStats';\nimport statsStyles from '@/components/study-planner/StatsProgress.module.css';\nimport { RevealHint, useMobileStudy } from './study-planner/MobileStudy';\nimport { StudyModeStyles } from '@/components/study-planner/StudyModeStyles';\nimport {\n",
@@ -37,6 +38,7 @@ const edits = [
   ]
 ];
 export function beforeMobile(path, source) {
+  source=beforeCommunityStudy(path,source);
   if(path !== 'components/StudyPlanner.tsx' || edits.some(([added])=>source.split(added).length!==2))return source;
   for(const [added,previous] of edits)source=source.replace(added,()=>previous);
   return source;

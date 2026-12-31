@@ -1,0 +1,27 @@
+:global(.study-v2-page) .card {
+  background:color-mix(in srgb,var(--appearance-surface,#fff) 82%,#ffd348);
+  color:var(--appearance-text,#102445);
+  overflow-wrap:anywhere;
+}
+.card :is(h1,h2,p) {white-space:pre-wrap}
+.card [role=button] {cursor:pointer}
+.card :focus-visible {outline:3px solid var(--appearance-focus,#2056bd);outline-offset:-3px}
+.bar,.buttons {display:flex;gap:8px;align-items:center;justify-content:center;width:100%}
+.bar strong {margin-right:auto;line-height:1.2}
+.card button {
+  display:inline-flex;align-items:center;justify-content:center;
+  color:inherit;background:var(--appearance-surface,#fff);font:600 .94rem/1.2 system-ui;
+  border:1px solid color-mix(in srgb,currentColor 42%,transparent);border-radius:12px;
+  padding:8px 14px;min-height:44px;min-width:44px;cursor:pointer;
+}
+.card button:hover {background:var(--appearance-soft,#fff9de)}
+.controls,.hint {text-align:center;font-weight:600;padding:12px}
+.controls {flex:none;border-top:1px solid var(--appearance-line)}
+.buttons {margin-top:10px;flex-wrap:wrap}
+.buttons button {flex:1 1 20%;max-width:165px}
+.buttons button:has(svg) {background:var(--appearance-accent,#16457a);color:var(--appearance-on-accent,white)}
+@media (max-width:540px){
+ .bar strong {font-size:.92rem}
+ .buttons button {padding:6px;font-size:.88rem;flex-basis:40%}
+ .buttons:has(svg) button {flex-basis:24%}
+}

@@ -13,7 +13,7 @@ function harness({ kind = 'official', save, next } = {}) {
   const context = {
     console: { error() {} }, crypto: { randomUUID },
     studyResponseSaveLock: { current: false }, studyResponseRecordedForCard: { current: false },
-    studySubmission: { current: null }, studySessionIdRef: { current: 'session' },
+    mixedSession: { current: null }, studySubmission: { current: null }, studySessionIdRef: { current: 'session' },
     studyCandidate: { kind, questionId: 'question', conceptId: 'concept', cardId: 'card', personalConceptId: 'personal-concept' },
     userId: 'user', deck: { id: 'deck' },
     setStudySubmissionStatus: status => statuses.push(status),
@@ -104,4 +104,39 @@ test('acknowledgement after Exit cannot fetch another card or replace a new sess
   finishSave({ error: null }); await pending;
   assert.equal(h.calls.length, 1); assert.deepEqual(h.cards, []);
   assert.equal(h.context.studyResponseRecordedForCard.current, false);
+});
+
+for(const kind of ['official','personal']) {
+  test(kind+': Community is offered only after persistence and before ordinary selection',async()=>{
+    const h=harness({kind});
+    h.context.mixedSession.current='session';
+    h.context.offerCommunity=async(deck,session)=>{
+      assert.equal(deck,'deck');
+      assert.equal(session,'session');
+      assert.equal(h.context.studyResponseRecordedForCard.current,true);
+      return {copy:{id:'evaluation'}};
+    };
+    let shown;
+    h.context.setTurn=turn=>{shown=turn};
+    await h.persistFinalStudyResponse('average');
+    assert.equal(shown.copy.id,'evaluation');
+    assert.equal(h.calls.length,1);
+    assert.equal(h.cards.length,0);
+    await h.persistFinalStudyResponse('easy');
+    assert.equal(h.calls.length,1);
+  });
+}
+test('Community exhaustion continues ordinary Study once and Exit cancels stale offers',async()=>{
+  for(const exit of [false,true]){
+    const h=harness();
+    h.context.mixedSession.current='session';
+    h.context.offerCommunity=async()=>{
+      if(exit)h.context.studySessionIdRef.current=null;
+      return {copy:exit?{id:'stale'}:null};
+    };
+    h.context.setTurn=()=>assert.fail('unexpected offer');
+    await h.persistFinalStudyResponse('average');
+    assert.equal(h.calls.filter(c=>c.name==='next').length,exit?0:1);
+    assert.equal(h.statuses.includes('save-error'),false);
+  }
 });

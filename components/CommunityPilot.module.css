@@ -48,32 +48,6 @@
 .dialog .copy { padding: 12px; border: 1px solid var(--appearance-line); border-radius: 10px; white-space: pre-wrap; }
 .dialog p { white-space: pre-wrap; }
 
-/* Home normally gives dialogs the navigation rail palette. Only Trial
-   needs the Community surface and Creator Studio's Official Light defaults. */
-:global(:root[data-appearance="light"]) .trial {
-  --appearance-surface: var(--theme-surface, #fffdf8);
-  --appearance-text: var(--theme-text, #162b40);
-  --appearance-muted: var(--theme-muted, #52677b);
-  --appearance-line: var(--theme-line, #ded5c7);
-  --appearance-link: var(--theme-heading, #80613a);
-  --appearance-focus: var(--theme-heading, #80613a);
-}
-
-:global([data-home-dashboard]) .dialog.trial {
-  background: var(--appearance-surface);
-  color: var(--appearance-text);
-  border-color: var(--appearance-line);
-}
-
-.dialog.trial :is(select, textarea, button) {
-  border-color: color-mix(in srgb, var(--appearance-text) 60%, var(--appearance-surface));
-}
-
-:global([data-home-dashboard]) .dialog.trial :focus-visible {
-  outline: 3px solid var(--appearance-focus);
-  outline-offset: 3px;
-}
-
 .dialog[open] { display:flex; flex-direction:column; overflow:hidden; }
 .dialog > .bar { flex:none; }
 .scroll {
@@ -84,3 +58,7 @@
   padding:6px;
   scroll-padding-block:8px;
 }
+.filters {display:grid;grid-template-columns:repeat(auto-fit,minmax(min(136px,100%),1fr));gap:10px}
+.dialog .filters select {min-width:0;width:100%}
+.dialog summary {cursor:pointer;font-weight:600;min-height:32px}
+.dialog details[open] :is(h3,p) {margin-top:8px}

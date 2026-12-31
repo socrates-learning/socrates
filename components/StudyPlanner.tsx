@@ -1,6 +1,7 @@
 'use client';
 
-import CommunityPilot, { communityEnabled } from './CommunityPilot';
+import {CommunityStudy, offerCommunity, type CommunityTurn} from './CommunityStudy';
+import { communityEnabled } from './CommunityPilot';
 
 import { toggleOccurrenceKey, topicDescendantIds } from '@/lib/topic-placement-graph';
 
@@ -449,6 +450,8 @@ export function StudyPlanner({
     initialDeckData?.learnerProgressError || ''
   );
   const [studyCandidate, setStudyCandidate] = useState<StudyCandidate | null>(null);
+  const [turn,setTurn]=useState<CommunityTurn|null>(null);
+  const mobileCommunity=useMobileStudy(mode==='study' && Boolean(turn?.copy));
   const mobileStudy = useMobileStudy(mode === 'study' && Boolean(studyCandidate?.answer));
   const [isStudySequenceComplete, setIsStudySequenceComplete] = useState(false);
   const [studyStartFailure, setStudyStartFailure] = useState<
@@ -502,6 +505,10 @@ export function StudyPlanner({
   const studyCardFeedbackSaveLock = useRef(false);
   const studyCardFeedbackConfirmationTimer = useRef<number | null>(null);
   const studyResponseRecordedForCard = useRef(false);
+  const [includeCommunity,setIncludeCommunity]=useState(false);
+  const [communityOnly,setCommunityOnly]=useState(false);
+  const communityActive=communityEnabled && role==='learner' && includeCommunity && !isSetupCramMode;
+  const mixedSession=useRef<string|null>(null);
   const studyModeOpenLock = useRef(false);
   const studySessionIdRef = useRef<string | null>(null);
   const studySessionCreatePromiseRef =
@@ -1498,7 +1505,14 @@ export function StudyPlanner({
     setStudySubmissionStatus('idle');
 
     try {
+      // A Goal already owns its scoped session. Do not widen it.
+      const ordinaryStart=!studySessionIdRef.current;
+      if(ordinaryStart && communityActive && communityOnly){
+        setTurn(await offerCommunity(deck.id,null));
+        return;
+      }
       const startup = await ensureStudySessionWithCandidate();
+      mixedSession.current=ordinaryStart && communityActive ? startup?.sessionId ?? null : null;
 
       if (startup) {
         setStudyCandidate(startup.candidate);
@@ -1513,6 +1527,8 @@ export function StudyPlanner({
   }
 
   async function leaveStudyMode(nextMode: Exclude<PlannerMode, 'study'>) {
+    setTurn(null);
+    mixedSession.current=null;
     const pendingSession =
       studySessionIdRef.current ||
       (studySessionCreatePromiseRef.current
@@ -1621,6 +1637,12 @@ export function StudyPlanner({
       if (studySessionIdRef.current !== sessionId) return;
       studyResponseRecordedForCard.current = true;
       void refreshLearnerProgress();
+      // Do not prefetch or consume the next ordinary candidate until feedback finishes.
+      if(mixedSession.current===sessionId){
+        const offered=await offerCommunity(deck.id,sessionId);
+        if(studySessionIdRef.current!==sessionId)return;
+        if(offered.copy){setTurn(offered);return}
+      }
       await loadNextStudyCard(sessionId);
     } catch (error) {
       if (studySessionIdRef.current !== sessionId) return;
@@ -2363,6 +2385,22 @@ export function StudyPlanner({
   }
 
   if (mode === 'study') {
+    if(turn) return <>
+      {!mobileCommunity && <LearnerHeader classPrefix="study-v2" brandHref="/" onHomeClick={event=>{event.preventDefault();void leaveStudyMode('dashboard')}} items={items} />}
+      <CommunityStudy phone={mobileCommunity} key={turn.copy?.token || 'empty'} turn={turn}
+        exit={()=>void leaveStudyMode('dashboard')}
+        advance={async()=>{
+          if(turn.session){
+            if(studySessionIdRef.current!==turn.session)return;
+            await loadNextStudyCard(turn.session);
+            setTurn(current=>current===turn ? null : current);
+          }else{
+            const next=await offerCommunity(turn.deck,null);
+            setTurn(current=>current===turn ? next : current);
+          }
+        }}/>
+      <StudyModeStyles />
+    </>;
     const studyAnswer = studyCandidate?.answer || null;
     const authoredStudyExplanation =
       authoredStudyQuestion?.explanation?.trim() || null;
@@ -3109,12 +3147,18 @@ export function StudyPlanner({
                     </span>
                   </label>
 
-                  {communityEnabled ? <CommunityPilot trial /> : <label className="home-v2-study-option home-v2-study-option-soon">
-                    <input disabled type="checkbox" />
-                    <span>
-                      Community / Trial Content <small>Coming soon</small>
-                    </span>
-                  </label>}
+                  {communityEnabled && role==='learner' && <div>
+                    <label className="home-v2-study-option">
+                      <input type="checkbox" disabled={isSaving || isSetupCramMode} checked={communityActive}
+                        onChange={e=>{setIncludeCommunity(e.target.checked);setCommunityOnly(false)}}/>
+                      <span>Include Community Content</span>
+                    </label>
+                    {communityActive && <label className="home-v2-study-option" style={{marginLeft:24}}>
+                      <input type="checkbox" checked={communityOnly} disabled={isSaving}
+                        onChange={e=>setCommunityOnly(e.target.checked)}/>
+                      <span>Community Content Only</span>
+                    </label>}
+                  </div>}
                 </div>
               </div>
 

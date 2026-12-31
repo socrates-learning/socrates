@@ -1,6 +1,8 @@
 'use client';
 
-import { useRef, useState } from 'react';
+import {submitCommunityCards,type ShareCopy} from '@/lib/community-batches';
+import {positive,negative} from './CommunityStudy';
+import { useEffect, useRef, useState } from 'react';
 import { supabase } from '@/lib/supabase';
 import { ContributionProgress } from './Packages';
 import styles from './CommunityPilot.module.css';
@@ -17,15 +19,14 @@ type Contribution = Copy & { id: string; kind: string; library: string; card?: s
 type Item = Contribution & {
   revision: number; state: string; libraryName: string;
   events?: { outcome: string; feedback: string; revision: number }[];
+  totals?: Summary[];
   ratings?: { action: string; reason: string; comment: string }[];
 };
 type Concept = { id: string; name: string; library: string; libraryName: string; version: string };
-type Overview = { admin: boolean; cards?: Card[]; items?: Item[]; concepts?: Concept[]; sources?: {id:string;name:string}[] };
+type Overview = { participation?:{total:number;month:number;agreement:number|null;compared:number|null}; admin: boolean; cards?: Card[]; items?: Item[]; concepts?: Concept[]; sources?: {id:string;name:string}[] };
 type Send = (op: string, data: object) => Promise<boolean>;
 const consent = 'private-submission-v1';
 const sourceTypes = ['Add source','Correct citation','Outdated reference','Supporting evidence'];
-const reasons = ['Accuracy','Clarity','Answer quality','Relevance','References','Duplication'];
-
 function Preview({copy}: {copy: Copy}) {
   return <div className={styles.copy}><strong>{copy.prompt}</strong><p>{copy.answer}</p>
     {copy.citation && <small>Reference · {copy.citation}</small>}</div>;
@@ -33,7 +34,7 @@ function Preview({copy}: {copy: Copy}) {
 
 function Confirm({children}: {children: string}) {
   return <><label className={styles.check}><input type="checkbox" required />
-    <span>I confirm these copies are for Administrator review, possible private Trial and official Library integration.</span></label>
+    <span>I confirm these copies are for private Community evaluation, Administrator review and possible official Library integration.</span></label>
     <button type="submit">{children}</button></>;
 }
 
@@ -45,41 +46,44 @@ function Share({view,send}: {view: Overview; send: Send}) {
   const [preview,setPreview] = useState(false);
   const [references,setReferences] = useState<string[]>([]);
   const [search,setSearch] = useState('');
-  const cards = view.cards || [];
+  const cards = view.cards||[];
   const submitted = new Set(view.items?.map(i=>i.card));
   const topics = new Map(cards.flatMap(c=>c.topics.map((id,index)=>[id,c.libraryName+' · '+c.names.slice(0,index+1).join(' / ')] as const)));
   const available = cards.filter(c=>!c.blocked && !submitted.has(c.id));
-  const scoped = available.filter(c=>scope!=='Share this Topic' || (children ? c.topics.includes(topic) : c.topics.at(-1)===topic));
-  const chosen = scoped.filter(c=>selection.includes(c.id));
+  const matches=available.filter(c=>scope!=='Share this Topic' || (children ? c.topics.includes(topic) : c.topics.at(-1)===topic));
+  const scoped=[...new Map(matches.map(c=>[c.id,c])).values()];
+  const selected=new Set(selection);
+  const chosen = scoped.filter(c=>selected.has(c.library+c.id));
   const shown = preview ? chosen : scoped.filter(c=>(c.prompt+' '+c.names.join(' ')).toLowerCase().includes(search.toLowerCase()));
   const batch = chosen.map(c=>({id:c.id,library:c.library,kind:'Card',prompt:c.prompt,answer:c.answer,citation:references.includes(c.id)?c.citation:''}));
+  const byId=new Map(batch.map(b=>[b.id,b]));
   const reset = ()=>{setSelection([]);setReferences([]);setSearch('')};
   return <form onSubmit={e=>{e.preventDefault();if(preview)void send('submit',{consent,batch})}}>
     {preview ? <><h3>Review {chosen.length} saved {chosen.length===1?'Card':'Cards'}</h3>
-      <p>Only the text below and Library will be sent. Remove names, private information and restricted material before sharing.</p></> :
+      <p>Only the text below, Library and associated official Topics will be shared. Remove names, private information and restricted material before sharing.</p></> :
     <>
       <label>Sharing scope<select value={scope} onChange={e=>{reset();setScope(e.target.value)}}>
-        {['Share This','Share this Topic','Share all eligible Cards'].map(s=><option key={s}>{s}</option>)}</select></label>
+        {['Share This','Share selected Cards','Share this Topic','Share all eligible Cards'].map(s=><option key={s}>{s}</option>)}</select></label>
       {scope==='Share this Topic' && <><label>Topic<select value={topic} onChange={e=>{reset();setTopic(e.target.value)}}>
         <option value="">Choose a Topic</option>{[...topics].map(([id,name])=><option key={id} value={id}>{name}</option>)}</select></label>
         <label className={styles.check}><input type="checkbox" checked={children} onChange={e=>{reset();setChildren(e.target.checked)}} />Include subtopics</label></>}
       <p>Only saved standalone Cards. Cards with images and previously submitted Cards are excluded. Private notes and activity stay private.</p>
       <input type="search" aria-label="Search saved Cards" placeholder="Search saved Cards" value={search} onChange={e=>setSearch(e.target.value)}/>
-      {scope!=='Share This' && <div className={styles.row}><button type="button" onClick={()=>setSelection(shown.slice(0,100).map(c=>c.id))}>Select {Math.min(100,shown.length)} shown</button>
-        <button type="button" onClick={reset}>Clear</button><small>Up to 100 per submission</small></div>}
+      {scope!=='Share This' && <div className={styles.row}><button type="button" onClick={()=>setSelection(shown.map(c=>c.library+c.id))}>Select {shown.length} shown</button>
+        <button type="button" onClick={reset}>Clear</button><small>{chosen.length} selected · Batches of up to 100</small></div>}
     </>}
     {!shown.length && <p>No eligible Cards in this selection.</p>}
     {[...new Set(shown.map(c=>c.library))].map(l=><section key={l}><h3>{shown.find(c=>c.library===l)?.libraryName}</h3>
-      {shown.filter(c=>c.library===l).map(c=>preview ? <Preview key={c.id} copy={batch.find(b=>b.id===c.id)!}/> :
+      {shown.filter(c=>c.library===l).map(c=>preview ? <Preview key={c.id} copy={byId.get(c.id)!}/> :
       <div key={c.id} className={styles.copy}>
-        <label className={styles.check}><input type={scope==='Share This'?'radio':'checkbox'} name="cards" checked={selection.includes(c.id)}
-          onChange={e=>{setSelection(e.target.checked ? scope==='Share This' ? [c.id] : [...selection,c.id] : selection.filter(id=>id!==c.id))}}/>
+        <label className={styles.check}><input type={scope==='Share This'?'radio':'checkbox'} name="cards" checked={selected.has(c.library+c.id)}
+          onChange={e=>{setSelection(e.target.checked ? scope==='Share This' ? [c.library+c.id] : [...selection,c.library+c.id] : selection.filter(id=>id!==c.library+c.id))}}/>
           <span><strong>{c.prompt}</strong><br/>{c.names.join(' / ')}</span></label>
-        {selection.includes(c.id) && c.citation && <label className={styles.check}><input type="checkbox" checked={references.includes(c.id)}
-          onChange={e=>setReferences(e.target.checked?[...references,c.id]:references.filter(id=>id!==c.id))}/>Include reference · {c.citation}</label>}
+        {selected.has(c.library+c.id) && c.citation && <label className={styles.check}><input type="checkbox" checked={references.includes(c.id)}
+          onChange={e=>setReferences(e.target.checked?[...references,c.id]:references.filter(id=>id!==c.library+c.id))}/>Include reference · {c.citation}</label>}
       </div>)}</section>)}
     {preview ? <><button type="button" onClick={()=>setPreview(false)}>Back to selection</button><Confirm>Submit for review</Confirm></> :
-      <button type="button" disabled={!chosen.length || chosen.length>100} onClick={()=>setPreview(true)}>Review selection ({chosen.length})</button>}
+      <button type="button" disabled={!chosen.length} onClick={()=>setPreview(true)}>Review selection ({chosen.length})</button>}
   </form>;
 }
 
@@ -112,40 +116,21 @@ function Edit({view,item,send}: {view:Overview; item?:Item; send:Send}) {
   </form>;
 }
 
-function Trial({item,send}:{item:Item;send:Send}) {
-  const [open,setOpen]=useState(false);
-  const [action,setAction]=useState('');
-  const needsReason=action==='Needs improvement'||action==='Report a problem';
-  return <form onSubmit={e=>{
-    e.preventDefault();const f=new FormData(e.currentTarget);
-    void send('rate',{id:item.id,revision:item.revision,action,reason:f.get('reason'),feedback:f.get('feedback')});
-  }}>
-    <small>{item.libraryName} · Does not affect your progress</small>
-    <h3>{item.prompt}</h3>
-    {open ? <><p>{item.answer}</p>{item.citation && <small>{item.citation}</small>}
-      <label>How is this Card?<select value={action} required onChange={e=>setAction(e.target.value)}>
-        <option value="">Choose an assessment</option>{['Ready as written','Needs improvement','Report a problem'].map(t=><option key={t}>{t}</option>)}</select></label>
-      {needsReason && <label>Reason<select name="reason" required><option value="">Choose a reason</option>{reasons.map(t=><option key={t}>{t}</option>)}</select></label>}
-      <label>Optional feedback for reviewers<textarea name="feedback" maxLength={600}/></label>
-      <button type="submit">Send evaluation</button></> : <button type="button" onClick={()=>setOpen(true)}>Show answer</button>}
-    <button type="button" onClick={()=>void send('rate',{id:item.id,revision:item.revision,action:'Skip'})}>Skip</button>
-  </form>;
-}
-
 function Decision({view,item,send}:{view:Overview;item:Item;send:Send}) {
   const [action,setAction]=useState('');
   const [target,setTarget]=useState(item.target||'');
   const concepts=view.concepts?.filter(c=>c.library===item.library);
   const concept=concepts?.find(c=>c.id===target);
+  const comments=item.ratings?.filter(r=>r.reason || r.comment);
   const actions:Record<string,string[]> = {
-    Submitted:[item.kind==='Card'?'Trial':'Accepted','Changes requested','Rejected'],
+    Submitted:['Accepted','Changes requested',...(item.kind==='Card'?['Suspended']:[]),'Rejected'],
     Trial:['Accepted','Changes requested','Suspended','Rejected'],
     Accepted:['Integrated','Changes requested','Suspended','Rejected'],
     Suspended:['Changes requested','Rejected']
   };
-  const labels:Record<string,string>={Trial:'Approve for Trial',Accepted:'Approve for official integration',Integrated:'Integrate into official Library',Suspended:'Suspend',Rejected:'Reject','Changes requested':'Request corrections'};
+  const labels:Record<string,string>={Accepted:'Approve for official integration',Integrated:'Integrate into official Library',Suspended:'Suspend',Rejected:'Reject','Changes requested':'Request corrections'};
   return <>
-    {item.ratings?.length ? <section><h3>Community evaluations</h3>{item.ratings.map((r,j)=><p key={j}>{[r.action,r.reason,r.comment].filter(Boolean).join(' · ')}</p>)}</section> : null}
+    {comments?.length ? <section><h3>Reviewer comments</h3>{comments.map((r,j)=><p key={j}>{[r.action,r.reason,r.comment].filter(Boolean).join(' · ')}</p>)}</section> : null}
     {concept && <p>Concept · {concept.name}</p>}
     {actions[item.state] && <form onSubmit={e=>{
       e.preventDefault();const f=new FormData(e.currentTarget);
@@ -157,10 +142,98 @@ function Decision({view,item,send}:{view:Overview;item:Item;send:Send}) {
         <option value="">Choose an official Concept</option>{concepts?.map(c=><option key={c.id} value={c.id}>{c.name}</option>)}</select></label> :
         <label>Add a reviewed source note without overwriting prior citations<select name="source"><option value="">Create attributed source</option>{view.sources?.map(s=><option key={s.id} value={s.id}>{s.name}</option>)}</select></label>)}
       <label>Feedback visible to contributor<textarea name="feedback" required={['Rejected','Changes requested','Suspended'].includes(action)} maxLength={600}/></label>
-      {['Trial','Accepted','Integrated'].includes(action) && <label className={styles.check} key={action}><input type="checkbox" name="confirmed" required/>I checked accuracy, clarity, answer quality, relevance, duplicates, privacy and references for this revision.</label>}
+      {['Accepted','Integrated'].includes(action) && <label className={styles.check} key={action}><input type="checkbox" name="confirmed" required/>I checked accuracy, clarity, answer quality, relevance, duplicates, privacy and references for this revision.</label>}
       <button type="submit" disabled={!action}>{labels[action]||'Record decision'}</button>
     </form>}
   </>;
+}
+
+type Summary={revision:number;up:number|null;down:number|null;categories:Record<string,number>};
+type Listing={topics:string[];states:string[];count:number;rows:({id:string;kind:string;prompt:string;library_name:string;topics:string[];state:string;total:number}&Summary)[]|null};
+
+function Reception({item}:{item:Item}) {
+  if(item.kind!=='Card')return null;
+  const current=item.totals?.find(t=>t.revision===item.revision);
+  const earlier=item.totals?.filter(t=>t.revision!==item.revision);
+  const counts=(r:Summary)=><div className={styles.copy} key={r.revision}>
+    <strong>Revision {r.revision} · {(r.up||0)+(r.down||0)} evaluations</strong>
+    <p>{r.up||0} positive · {r.down||0} negative</p>
+    <small>{Object.entries(r.categories).map(([label,n])=>label+' '+n).join(' · ')}</small>
+  </div>;
+  return <section><h3>Community feedback</h3>
+    {current?counts(current):<p>Unrated · Current revision</p>}
+    {!!earlier?.length && <details><summary>Earlier feedback</summary>{earlier.map(counts)}</details>}
+  </section>;
+}
+
+function Reviews({send}:{send:Send}) {
+  const [query,change]=useState({search:'',category:'',topic:'',state:'',sort:'Newest',page:0});
+  const [listing,setListing]=useState<Listing>();
+  const [detail,setDetail]=useState<Overview>();
+  const [error,setError]=useState('');
+  const [id,select]=useState('');
+  useEffect(()=>{
+    let cancelled=false;
+    const timer=setTimeout(async()=>{
+      const {data,error}=await supabase.rpc('community_pilot',id?{op:'view',data:{mode:'creator',id}}:{op:'queue',data:query});
+      if(cancelled)return;
+      if(error || (id && !data?.items?.length))setError('Could not load submissions. Reopen to refresh.');
+      else if(id)setDetail(data);
+      else setListing(data);
+    },180);
+    return ()=>{cancelled=true;clearTimeout(timer)};
+  },[query,id]);
+  const active=detail?.items?.[0];
+  if(id)return <>
+    <button type="button" onClick={()=>{select('');setDetail(undefined);setError('')}}>← All submissions</button>
+    {active && detail ? <>
+      <p>{active.libraryName} · {active.kind} · Revision {active.revision} · {active.state}</p>
+      <Preview copy={active}/><Reception item={active}/>
+      {active.events?.map(e=><small key={e.outcome+e.revision}>Revision {e.revision} · {e.outcome} {e.feedback}</small>)}
+      <Decision item={active} view={detail} send={send}/>
+    </>:<p>{error||'Loading…'}</p>}
+  </>;
+  const update=(fields:Partial<typeof query>)=>{setError('');change({...query,page:0,...fields})};
+  const categories=[...positive,...negative];
+  const field=(key:'category'|'topic'|'state'|'sort',name:string,values:string[])=>
+    <label>{name}<select value={query[key]} onChange={e=>update({[key]:e.target.value})}>
+      {key!=='sort' && <option value="">All</option>}{values.map(v=><option key={v}>{v}</option>)}
+    </select></label>;
+  return <>
+    <input type="search" aria-label="Search submissions" placeholder="Search submissions" value={query.search} onChange={e=>update({search:e.target.value})}/>
+    <div className={styles.filters}>
+      {field('topic','Topic',listing?.topics||[])}
+      {field('state','Status',listing?.states||[])}
+      {field('category','Feedback',['Unrated','Positive','Negative',...categories])}
+      {field('sort','Sort by',['Newest','Ranking','Positive','Negative','Total',...categories,'Topic','Status'])}
+    </div>
+    {error?<p role="alert">{error}</p>:!listing?<p>Loading…</p>:<>
+      <div className={styles.row}><small>{listing.count} submissions · Current revisions</small>
+        {listing.count>30 && <><button disabled={!query.page} onClick={()=>update({page:query.page-1})}>Previous</button>
+        <button disabled={(query.page+1)*30>=listing.count} onClick={()=>update({page:query.page+1})}>Next</button></>}</div>
+      {listing.rows?.map(r=><button key={r.id} className={styles.item} onClick={event=>{event.currentTarget.closest('.'+styles.scroll)?.scrollTo(0,0);select(r.id)}}>
+        <strong>{r.prompt}</strong>
+        <small>{r.topics?.join(' / ')||r.library_name} · {r.kind} · {r.state} · v{r.revision}</small>
+        {r.kind==='Card' && <span>{r.total?r.up+' positive · '+r.down+' negative · '+r.total+' total':'Unrated'}
+          {categories.includes(query.sort)?' · '+query.sort+' '+(r.categories[query.sort]||0):''}</span>}
+      </button>)}
+    </>}
+  </>;
+}
+
+function Participation({view}:{view:Overview}) {
+  const totals=view.items?.flatMap(i=>i.totals||[])||[];
+  const up=totals.reduce((n,t)=>n+(t.up||0),0);
+  const down=totals.reduce((n,t)=>n+(t.down||0),0);
+  const p=view.participation;
+  return <details className={styles.copy}><summary>Community statistics</summary>
+    <h3>My Cards · All revisions</h3>
+    <p>{up+down?up+' positive · '+down+' negative · '+(up+down)+' evaluations':'No evaluations yet'}</p>
+    {p && <><h3>My evaluations</h3>
+      <p>{p.total} completed · {p.month} this month</p>
+      <p>Peer agreement · {p.agreement==null?'Insufficient history':p.agreement+'% across '+p.compared+' revisions'}</p>
+      <small>Compared with a majority of at least five other evaluators. Ties are excluded. Shown after five comparable revisions. This never affects access or rewards.</small></>}
+  </details>;
 }
 
 function Queue({view,send}:{view:Overview;send:Send}) {
@@ -172,15 +245,13 @@ function Queue({view,send}:{view:Overview;send:Send}) {
   if(active) return <>
     <button type="button" onClick={()=>setSelected('')}>← All submissions</button>
     <p>{active.libraryName} · {active.kind} · Revision {active.revision} · {active.state}</p>
-    <Preview copy={active}/>
+    <Preview copy={active}/><Reception item={active}/>
     {active.events?.map(e=><p key={e.outcome+e.revision}><small>Revision {e.revision} · {e.outcome}</small> {e.feedback}</p>)}
-    {view.admin ? <Decision item={active} view={view} send={send}/> : <>
-      {active.state==='Changes requested' && <Edit view={view} item={active} send={send}/>}
+      {(active.state==='Changes requested'||(active.kind==='Card'&&['Submitted','Trial'].includes(active.state))) && <Edit view={view} item={active} send={send}/>}
       {!['Withdrawn','Integrated','Rejected'].includes(active.state) && <button type="button" onClick={()=>{
-        if(window.confirm('Withdraw this submission and remove it from review and Trial? Your original Card stays private.'))
+        if(window.confirm('Withdraw this submission and remove it from review and evaluation? Your original Card stays private.'))
           void send('withdraw',{id:active.id,revision:active.revision});
       }}>Withdraw submission</button>}
-    </>}
   </>;
   const visible=items.filter(i=>(!filter||filter===i.state)&&[i.prompt,i.libraryName,i.kind].join(' ').toLowerCase().includes(search.toLowerCase()));
   return <>
@@ -188,14 +259,15 @@ function Queue({view,send}:{view:Overview;send:Send}) {
     <select aria-label="Filter status" value={filter} onChange={e=>setFilter(e.target.value)}><option value="">All statuses</option>
       {[...new Set(items.map(i=>i.state))].map(s=><option key={s}>{s}</option>)}</select></div>
     {!visible.length && <p>No submissions to show.</p>}
-    {visible.map(i=><button type="button" key={i.id} className={styles.item} onClick={()=>setSelected(i.id)}>
+    {visible.map(i=><button type="button" key={i.id} className={styles.item} onClick={event=>{event.currentTarget.closest('.'+styles.scroll)?.scrollTo(0,0);setSelected(i.id)}}>
       <strong>{i.prompt}</strong><small>{i.kind} · {i.libraryName} · {i.state} · v{i.revision}</small></button>)}
   </>;
 }
 
-export default function CommunityPilot({trial=false,admin=false,className}:{trial?:boolean;admin?:boolean;className?:string}) {
+export default function CommunityPilot({admin=false,className}:{admin?:boolean;className?:string}) {
   const ref=useRef<HTMLDialogElement>(null);
   const lock=useRef(false);
+  const submitted=useRef(new Set<string>());
   const [busy,setBusy]=useState(false);
   const [view,setView]=useState<Overview>();
   const [tab,setTab]=useState('My submissions');
@@ -203,42 +275,59 @@ export default function CommunityPilot({trial=false,admin=false,className}:{tria
   const [notice,setNotice]=useState('');
   const [serial,setSerial]=useState(0);
   if(!communityEnabled)return null;
-  const title=trial?'Community / Trial Content':admin?'Community review':'Community';
+  const title=admin?'Community review':'Community';
   const send:Send=async(op,body)=>{
     if(lock.current)return false;
     lock.current=true;setBusy(true);setError('');setNotice('');
     let saved=false;
     try {
       if(op!=='view'){
-        const {error:failure}=await supabase.rpc('community_pilot',{op,data:body});
-        if(failure){setError(failure.code==='P0001'?failure.message:'Action unavailable. Refresh and check your access.');return false}
-        saved=true;setNotice(op==='rate'?'Evaluation recorded.':op==='withdraw'?'Submission withdrawn.':'Saved.');
+        const batch=op==='submit' && 'batch' in body && Array.isArray(body.batch) && body.batch[0]?.kind==='Card'
+          ? body.batch as ShareCopy[] : null;
+        async function write(payload:object){
+          const {error:failure}=await supabase.rpc('community_pilot',{op,data:payload});
+          if(failure)throw failure;
+          saved=true;
+        }
+        try {
+          if(batch)await submitCommunityCards(batch,submitted.current,
+            chunk=>write({...body,batch:chunk}),
+            done=>setNotice('Submitting Cards · '+done+' of '+batch.length+' saved'));
+          else await write(body);
+        } catch(failure){
+          const problem=failure as {code?:string;message?:string};
+          setNotice('');
+          setError((problem?.code==='P0001'?problem.message:'Could not confirm this action.')+
+            (batch?' Retry to resume, or reopen Share to refresh saved Cards.':''));
+          return false;
+        }
+        setNotice(op==='withdraw'?'Submission withdrawn.':'Saved.');
         setTab('My submissions');setView(undefined);
       }
-      const {data,error:failure}=await supabase.rpc('community_pilot',{op:'view',data:{mode:trial?'trial':'creator'}});
+      const {data,error:failure}=await supabase.rpc('community_pilot',{op:'view',data:{mode:'creator'}});
       if(failure)throw failure;
       setView(data);setSerial(x=>x+1);
-      ref.current?.scrollTo(0,0);
+      ref.current?.querySelector('.'+styles.scroll)?.scrollTo(0,0);
       return true;
-    } catch {setError(saved?'Saved. Reopen to refresh.':'Community unavailable. Check your access.');return false}
+    } catch {setError(saved?'Some changes were saved. Reopen to resume with remaining items.':'Community unavailable. Check your access.');return false}
     finally{lock.current=false;setBusy(false)}
   };
   return <>
     <button className={className||styles.entry} type="button" onClick={()=>{
-      setView(undefined);setTab('My submissions');ref.current?.showModal();void send('view',{});
+      submitted.current.clear();setView(undefined);setTab('My submissions');ref.current?.showModal();void send('view',{});
     }}>{title}</button>
-    <dialog ref={ref} className={trial ? `${styles.dialog} ${styles.trial}` : styles.dialog} aria-label={title} onCancel={e=>{if(busy)e.preventDefault()}} onClose={()=>setView(undefined)}>
+    <dialog ref={ref} className={styles.dialog} aria-label={title} onCancel={e=>{if(busy)e.preventDefault()}} onClose={()=>setView(undefined)}>
       <div className={styles.bar}><div><small>Private Community</small><h2>{title}</h2></div>
         <button type="button" disabled={busy} onClick={()=>ref.current?.close()}>Close</button></div>
       <div className={styles.scroll}>
       {error && <p role="alert">{error}</p>}
-      <div role="status">{busy?'Loading…':notice}</div>
+      <div role="status">{busy&&!notice?'Loading…':notice}</div>
       <fieldset key={serial} disabled={busy}>
-        {view && (trial ? view.items?.length ? <Trial item={view.items[0]} send={send}/> : <p>No more vetted Cards to evaluate.</p> :
+        {view && (view.admin ? <Reviews send={send}/> :
         <>
           {!view.admin && <div className={styles.row}>{['My submissions','Share','Sourceror'].map(t=>
             <button type="button" key={t} aria-pressed={tab===t} onClick={()=>{setTab(t);setError('');setNotice('')}}>{t}</button>)}</div>}
-          {!view.admin && tab==='My submissions' && <ContributionProgress/>}
+          {!view.admin && tab==='My submissions' && <><Participation view={view}/><ContributionProgress/></>}
           {tab==='Share'?<Share view={view} send={send}/>:tab==='Sourceror'?<Edit view={view} send={send}/>:<Queue view={view} send={send}/>}
         </>)}
       </fieldset>

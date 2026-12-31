@@ -311,7 +311,7 @@ test('Phase 1 UX keeps direct Study, nearby Cram, and Exit-to-Home behavior', ()
   );
   assert.match(
     studyPlannerSource,
-    /Community \/ Trial Content <small>Coming soon<\/small>/
+    /Include Community Content[\s\S]*Community Content Only/
   );
   assert.match(
     homeStyles,
