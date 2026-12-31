@@ -9,7 +9,7 @@ const require = createRequire(import.meta.url);
 export const React = require('react');
 const jsx = require('react/jsx-runtime');
 const css = { __esModule: true, default: new Proxy({}, { get: (_, key) => String(key) }) };
-function compile(path, modules, extra = {}) {
+export function compile(path, modules, extra = {}) {
   const context = { exports: {}, URL, queueMicrotask, ...extra, require(id) {
     if (Object.hasOwn(modules, id)) return modules[id];
     if (id.startsWith('prosemirror-')) return pm(id);
@@ -70,7 +70,7 @@ export async function mountPersonalField(initial = {}) {
   }
   async function act(action) { await React.act(async () => { await action?.(); await new Promise(resolve => setTimeout(resolve, 0)); }); }
   await act(() => root.render(React.createElement(Harness)));
-  return { dom, writes, composing, act, get props() { return current; },
+  return { dom, PersonalCardField, writes, composing, act, get props() { return current; },
     get view() { return mountedView; },
     button(label) { const candidates = [...dom.window.document.querySelectorAll('button')].filter(b => b.textContent === label || b.getAttribute('aria-label') === label); assert.equal(candidates.length, 1, label); return candidates[0]; },
     async click(label) { await act(() => this.button(label).click()); },

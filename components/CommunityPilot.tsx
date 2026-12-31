@@ -1,5 +1,8 @@
 'use client';
 
+import {PersonalCardField} from './creator/PersonalCardField';
+import {CommunityCardText} from './CommunityCardText';
+import {cardMarkdownSummary, questionMarkdownSummary} from './MarkdownContent';
 import {submitCommunityCards,type ShareCopy} from '@/lib/community-batches';
 import {positive,negative} from './CommunityStudy';
 import { useEffect, useRef, useState } from 'react';
@@ -27,8 +30,15 @@ type Overview = { participation?:{total:number;month:number;agreement:number|nul
 type Send = (op: string, data: object) => Promise<boolean>;
 const consent = 'private-submission-v1';
 const sourceTypes = ['Add source','Correct citation','Outdated reference','Supporting evidence'];
-function Preview({copy}: {copy: Copy}) {
-  return <div className={styles.copy}><strong>{copy.prompt}</strong><p>{copy.answer}</p>
+function summary(copy: {kind:string; prompt:string}) {
+  return copy.kind==='Card' ? cardMarkdownSummary(copy.prompt) : copy.prompt;
+}
+function Preview({copy}: {copy: Copy & {kind:string}}) {
+  return <div className={styles.copy}>
+    {copy.kind==='Card' ? <>
+      <CommunityCardText as="strong" source={copy.prompt}/>
+      <CommunityCardText as="p" source={copy.answer}/>
+    </> : <><strong>{copy.prompt}</strong><p>{copy.answer}</p></>}
     {copy.citation && <small>Reference · {copy.citation}</small>}</div>;
 }
 
@@ -54,7 +64,7 @@ function Share({view,send}: {view: Overview; send: Send}) {
   const scoped=[...new Map(matches.map(c=>[c.id,c])).values()];
   const selected=new Set(selection);
   const chosen = scoped.filter(c=>selected.has(c.library+c.id));
-  const shown = preview ? chosen : scoped.filter(c=>(c.prompt+' '+c.names.join(' ')).toLowerCase().includes(search.toLowerCase()));
+  const shown = preview ? chosen : scoped.filter(c=>!search || (cardMarkdownSummary(c.prompt)+' '+c.names.join(' ')).toLowerCase().includes(search.toLowerCase()));
   const batch = chosen.map(c=>({id:c.id,library:c.library,kind:'Card',prompt:c.prompt,answer:c.answer,citation:references.includes(c.id)?c.citation:''}));
   const byId=new Map(batch.map(b=>[b.id,b]));
   const reset = ()=>{setSelection([]);setReferences([]);setSearch('')};
@@ -78,7 +88,7 @@ function Share({view,send}: {view: Overview; send: Send}) {
       <div key={c.id} className={styles.copy}>
         <label className={styles.check}><input type={scope==='Share This'?'radio':'checkbox'} name="cards" checked={selected.has(c.library+c.id)}
           onChange={e=>{setSelection(e.target.checked ? scope==='Share This' ? [c.library+c.id] : [...selection,c.library+c.id] : selection.filter(id=>id!==c.library+c.id))}}/>
-          <span><strong>{c.prompt}</strong><br/>{c.names.join(' / ')}</span></label>
+          <span><strong>{cardMarkdownSummary(c.prompt)}</strong><br/>{c.names.join(' / ')}</span></label>
         {selected.has(c.library+c.id) && c.citation && <label className={styles.check}><input type="checkbox" checked={references.includes(c.id)}
           onChange={e=>setReferences(e.target.checked?[...references,c.id]:references.filter(id=>id!==c.library+c.id))}/>Include reference · {c.citation}</label>}
       </div>)}</section>)}
@@ -97,22 +107,31 @@ function Edit({view,item,send}: {view:Overview; item?:Item; send:Send}) {
   const concept=view.concepts?.find(c=>c.id===target && (!item || c.library===item.library));
   const card=kind==='Card';
   const copy={prompt,answer,citation};
+  const [editingPrompt,setEditingPrompt]=useState(false);
+  const [editingAnswer,setEditingAnswer]=useState(false);
+  const ready=!!prompt.trim() && !!answer.trim() && !editingPrompt && !editingAnswer;
   return <form onSubmit={e=>{
     e.preventDefault();
+    if(!ready)return;
     if(!preview){setPreview(true);return}
     void send(item?'revise':'submit',{id:item?.id,revision:item?.revision,consent,concept:concept?.id,version:concept?.version,
       batch:[{...copy,kind,id:item?.card,library:item?.library || concept?.library}]});
   }}>
     <h3>{item?'Revise submission':'Sourceror'}</h3>
-    {preview ? <><p>{kind} · {concept?.name} · {concept?.libraryName || item?.libraryName}</p><Preview copy={copy}/>
+    {preview ? <><p>{kind} · {concept?.name} · {concept?.libraryName || item?.libraryName}</p><Preview copy={{...copy,kind}}/>
       <button type="button" onClick={()=>setPreview(false)}>Edit copy</button><Confirm>Submit for review</Confirm></> : <>
       {!item && <><label>Contribution<select value={kind} onChange={e=>setKind(e.target.value)}>{sourceTypes.map(t=><option key={t}>{t}</option>)}</select></label>
       <label>Official Concept<select required value={target} onChange={e=>setTarget(e.target.value)}><option value="">Choose a Concept</option>
         {view.concepts?.map(c=><option key={c.library+c.id} value={c.id}>{c.libraryName} · {c.name}</option>)}</select></label></>}
-      <label>{card?'Question':'Source title'}<textarea required maxLength={4000} value={prompt} onChange={e=>setPrompt(e.target.value)}/></label>
-      <label>{card?'Answer':'Claim, correction or supporting evidence'}<textarea required maxLength={8000} value={answer} onChange={e=>setAnswer(e.target.value)}/></label>
+      {card ? <>
+        <PersonalCardField label="Question" value={prompt} onChange={setPrompt} maxLength={4000} onComposing={setEditingPrompt}/>
+        <PersonalCardField label="Answer" value={answer} onChange={setAnswer} maxLength={8000} onComposing={setEditingAnswer}/>
+      </> : <>
+        <label>Source title<textarea required maxLength={4000} value={prompt} onChange={e=>setPrompt(e.target.value)}/></label>
+        <label>Claim, correction or supporting evidence<textarea required maxLength={8000} value={answer} onChange={e=>setAnswer(e.target.value)}/></label>
+      </>}
       <label>{card?'Optional reference':'Citation · author, edition, page or public URL'}<textarea required={!card} maxLength={1500} value={citation} onChange={e=>setCitation(e.target.value)}/></label>
-      <button type="submit">Review copy</button></>}
+      <button type="submit" disabled={!ready}>Review copy</button></>}
   </form>;
 }
 
@@ -121,6 +140,10 @@ function Decision({view,item,send}:{view:Overview;item:Item;send:Send}) {
   const [target,setTarget]=useState(item.target||'');
   const concepts=view.concepts?.filter(c=>c.library===item.library);
   const concept=concepts?.find(c=>c.id===target);
+  // Official Questions and standalone Cards have distinct readers. Keep the reviewed text intact.
+  const incompatible=action==='Integrated' && item.kind==='Card' && [item.prompt,item.answer].some(
+    source=>cardMarkdownSummary(source)!==questionMarkdownSummary(source,'visual_markdown_v1')
+  );
   const comments=item.ratings?.filter(r=>r.reason || r.comment);
   const actions:Record<string,string[]> = {
     Submitted:['Accepted','Changes requested',...(item.kind==='Card'?['Suspended']:[]),'Rejected'],
@@ -133,7 +156,9 @@ function Decision({view,item,send}:{view:Overview;item:Item;send:Send}) {
     {comments?.length ? <section><h3>Reviewer comments</h3>{comments.map((r,j)=><p key={j}>{[r.action,r.reason,r.comment].filter(Boolean).join(' · ')}</p>)}</section> : null}
     {concept && <p>Concept · {concept.name}</p>}
     {actions[item.state] && <form onSubmit={e=>{
-      e.preventDefault();const f=new FormData(e.currentTarget);
+      e.preventDefault();
+      if(incompatible)return;
+      const f=new FormData(e.currentTarget);
       void send('review',{id:item.id,revision:item.revision,state:item.state,action,confirmed:f.get('confirmed')==='on',feedback:f.get('feedback'),concept:concept?.id,version:concept?.version,source:f.get('source')});
     }}>
       <label>Decision<select required value={action} onChange={e=>setAction(e.target.value)}><option value="">Choose next step</option>
@@ -143,7 +168,8 @@ function Decision({view,item,send}:{view:Overview;item:Item;send:Send}) {
         <label>Add a reviewed source note without overwriting prior citations<select name="source"><option value="">Create attributed source</option>{view.sources?.map(s=><option key={s.id} value={s.id}>{s.name}</option>)}</select></label>)}
       <label>Feedback visible to contributor<textarea name="feedback" required={['Rejected','Changes requested','Suspended'].includes(action)} maxLength={600}/></label>
       {['Accepted','Integrated'].includes(action) && <label className={styles.check} key={action}><input type="checkbox" name="confirmed" required/>I checked accuracy, clarity, answer quality, relevance, duplicates, privacy and references for this revision.</label>}
-      <button type="submit" disabled={!action}>{labels[action]||'Record decision'}</button>
+      {incompatible && <p role="alert">The official Question would display different text. Request a correction before integrating this Card.</p>}
+      <button type="submit" disabled={!action || incompatible}>{labels[action]||'Record decision'}</button>
     </form>}
   </>;
 }
@@ -169,23 +195,33 @@ function Reception({item}:{item:Item}) {
 function Reviews({send}:{send:Send}) {
   const [query,change]=useState({search:'',category:'',topic:'',state:'',sort:'Newest',page:0});
   const [listing,setListing]=useState<Listing>();
+  const [loading,setLoading]=useState(true);
+  const request=useRef(0);
   const [detail,setDetail]=useState<Overview>();
   const [error,setError]=useState('');
   const [id,select]=useState('');
   useEffect(()=>{
+    const current=++request.current;
     let cancelled=false;
+    const activeRequest=()=>!cancelled && current===request.current;
     const timer=setTimeout(async()=>{
-      const {data,error}=await supabase.rpc('community_pilot',id?{op:'view',data:{mode:'creator',id}}:{op:'queue',data:query});
-      if(cancelled)return;
-      if(error || (id && !data?.items?.length))setError('Could not load submissions. Reopen to refresh.');
-      else if(id)setDetail(data);
-      else setListing(data);
+      try {
+        const {data,error}=await supabase.rpc('community_pilot',id?{op:'view',data:{mode:'creator',id}}:{op:'queue',data:query});
+        if(!activeRequest())return;
+        if(error || !data || (id && !data.items?.length))throw new Error();
+        if(id)setDetail(data);
+        else setListing(data);
+      } catch {
+        if(activeRequest())setError('Could not load submissions. Reopen to refresh.');
+      } finally {
+        if(activeRequest())setLoading(false);
+      }
     },180);
     return ()=>{cancelled=true;clearTimeout(timer)};
   },[query,id]);
   const active=detail?.items?.[0];
   if(id)return <>
-    <button type="button" onClick={()=>{select('');setDetail(undefined);setError('')}}>← All submissions</button>
+    <button type="button" onClick={()=>{select('');setDetail(undefined);setLoading(true);setError('')}}>← All submissions</button>
     {active && detail ? <>
       <p>{active.libraryName} · {active.kind} · Revision {active.revision} · {active.state}</p>
       <Preview copy={active}/><Reception item={active}/>
@@ -193,7 +229,12 @@ function Reviews({send}:{send:Send}) {
       <Decision item={active} view={detail} send={send}/>
     </>:<p>{error||'Loading…'}</p>}
   </>;
-  const update=(fields:Partial<typeof query>)=>{setError('');change({...query,page:0,...fields})};
+  const update=(fields:Partial<typeof query>)=>{
+    request.current++; // Invalidate in-flight work before the next debounced effect.
+    setLoading(true);
+    setError('');
+    change(previous=>({...previous,page:0,...fields}));
+  };
   const categories=[...positive,...negative];
   const field=(key:'category'|'topic'|'state'|'sort',name:string,values:string[])=>
     <label>{name}<select value={query[key]} onChange={e=>update({[key]:e.target.value})}>
@@ -207,12 +248,12 @@ function Reviews({send}:{send:Send}) {
       {field('category','Feedback',['Unrated','Positive','Negative',...categories])}
       {field('sort','Sort by',['Newest','Ranking','Positive','Negative','Total',...categories,'Topic','Status'])}
     </div>
-    {error?<p role="alert">{error}</p>:!listing?<p>Loading…</p>:<>
+    {error?<p role="alert">{error}</p>:loading || !listing?<small role="status">{listing?'Updating submissions…':'Loading submissions…'}</small>:<>
       <div className={styles.row}><small>{listing.count} submissions · Current revisions</small>
         {listing.count>30 && <><button disabled={!query.page} onClick={()=>update({page:query.page-1})}>Previous</button>
         <button disabled={(query.page+1)*30>=listing.count} onClick={()=>update({page:query.page+1})}>Next</button></>}</div>
       {listing.rows?.map(r=><button key={r.id} className={styles.item} onClick={event=>{event.currentTarget.closest('.'+styles.scroll)?.scrollTo(0,0);select(r.id)}}>
-        <strong>{r.prompt}</strong>
+        <strong>{summary(r)}</strong>
         <small>{r.topics?.join(' / ')||r.library_name} · {r.kind} · {r.state} · v{r.revision}</small>
         {r.kind==='Card' && <span>{r.total?r.up+' positive · '+r.down+' negative · '+r.total+' total':'Unrated'}
           {categories.includes(query.sort)?' · '+query.sort+' '+(r.categories[query.sort]||0):''}</span>}
@@ -253,14 +294,14 @@ function Queue({view,send}:{view:Overview;send:Send}) {
           void send('withdraw',{id:active.id,revision:active.revision});
       }}>Withdraw submission</button>}
   </>;
-  const visible=items.filter(i=>(!filter||filter===i.state)&&[i.prompt,i.libraryName,i.kind].join(' ').toLowerCase().includes(search.toLowerCase()));
+  const visible=items.filter(i=>(!filter||filter===i.state)&&(!search || [summary(i),i.libraryName,i.kind].join(' ').toLowerCase().includes(search.toLowerCase())));
   return <>
     <div className={styles.row}><input type="search" aria-label="Search submissions" placeholder="Search submissions" value={search} onChange={e=>setSearch(e.target.value)}/>
     <select aria-label="Filter status" value={filter} onChange={e=>setFilter(e.target.value)}><option value="">All statuses</option>
       {[...new Set(items.map(i=>i.state))].map(s=><option key={s}>{s}</option>)}</select></div>
     {!visible.length && <p>No submissions to show.</p>}
     {visible.map(i=><button type="button" key={i.id} className={styles.item} onClick={event=>{event.currentTarget.closest('.'+styles.scroll)?.scrollTo(0,0);setSelected(i.id)}}>
-      <strong>{i.prompt}</strong><small>{i.kind} · {i.libraryName} · {i.state} · v{i.revision}</small></button>)}
+      <strong>{summary(i)}</strong><small>{i.kind} · {i.libraryName} · {i.state} · v{i.revision}</small></button>)}
   </>;
 }
 

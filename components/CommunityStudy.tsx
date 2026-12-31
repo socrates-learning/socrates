@@ -1,5 +1,6 @@
 'use client';
 
+import {CommunityCardText} from './CommunityCardText';
 import {useRef, useState} from 'react';
 import {ThumbsDown, ThumbsUp} from 'lucide-react';
 import {supabase} from '@/lib/supabase';
@@ -54,14 +55,14 @@ export function CommunityStudy({phone,turn,exit,advance}:{phone:boolean; turn:Co
             <button disabled={busy} onClick={exit}>Exit</button>
           </div>
         </div>
-        {!copy ? <div className="study-v2-question-content"><h1>{turn.unavailable?'Community unavailable':'No more Community Cards in this selection'}</h1></div>
+        {!copy ? <div className="study-v2-question-content"><h1>{turn.unavailable?'Community unavailable':'No eligible Community Cards are available for this selection right now.'}</h1></div>
         : !answer ? <div className="study-v2-question-content" role="button" tabIndex={0}
           onClick={()=>setAnswer(true)} onKeyDown={e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();setAnswer(true)}}}>
-          <h1>{copy.prompt}</h1><span className={styles.hint}>Show answer</span>
+          <CommunityCardText as="h1" source={copy.prompt}/><span className={styles.hint}>Show answer</span>
         </div> : <>
           <div className="study-v2-answer-body" tabIndex={0}>
-            <section className="study-v2-revealed-question"><h2>{copy.prompt}</h2></section>
-            <section className="study-v2-answer-section"><p>{copy.answer}</p>
+            <section className="study-v2-revealed-question"><CommunityCardText as="h2" source={copy.prompt}/></section>
+            <section className="study-v2-answer-section"><CommunityCardText as="p" source={copy.answer}/>
               {copy.citation && <small>Reference · {copy.citation}</small>}</section>
           </div>
           {!error && <div className={styles.controls}>
