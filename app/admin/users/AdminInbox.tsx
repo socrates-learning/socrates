@@ -16,6 +16,7 @@ export function AdminInbox({ onNavigationBlocked }: { onNavigationBlocked: () =>
   const [selectedId, setSelectedId] = useState('');
   const [drafts, setDrafts] = useState<Record<string, InboxDraft>>({});
   const [replies, setReplies] = useState<Record<string, { body: string; key: string; revision: string }>>({});
+  const [mail, setMail] = useState<{mode: string; ids: string[]; review: string[]}>({mode:'loading', ids:[], review:[]});
   const [trial, setTrial] = useState<{ thread: string; active: boolean; alerts: boolean } | null>(null);
   const [alerts, setAlerts] = useState(false);
   const [onlyUnread, setOnlyUnread] = useState(false);
@@ -61,6 +62,7 @@ export function AdminInbox({ onNavigationBlocked }: { onNavigationBlocked: () =>
         void supabase.rpc('inbox_summary').abortSignal(controller.signal).then(({data: summary}) => {
           if (!controller.signal.aborted && summary) {
             setAlerts(summary.alerts);
+            setMail({ mode: summary.mail_mode ?? 'simulation', ids: summary.mail_ids ?? [], review: summary.mail_review ?? [] });
             setTrial(summary.trial_thread ? { thread: summary.trial_thread, active: summary.trial_active, alerts: summary.trial_alerts } : null);
           }
         });
@@ -231,7 +233,7 @@ export function AdminInbox({ onNavigationBlocked }: { onNavigationBlocked: () =>
   }
 
   return <div className={styles.inbox}>
-    <p className={styles.demoNotice}><Info aria-hidden="true" /><span><strong>Private Admin Inbox.</strong> {trial ? (trial.active ? 'External test email is limited to the approved conversation.' : 'External email test stopped.') : 'Email simulation only. No external mail is sent.'}</span></p>
+    <p className={styles.demoNotice}><Info aria-hidden="true" /><span><strong>Private Admin Inbox.</strong> {trial ? (trial.active ? 'External test email is limited to the approved conversation.' : 'External email test stopped.') : mail.mode === 'live' ? 'Replies are sent by email with contact permission.' : mail.mode === 'paused' ? 'Email processing paused.' : mail.mode === 'loading' ? 'Checking delivery status…' : 'Email simulation only. No external mail is sent.'}</span></p>
     {error && <p className={styles.status} role="alert">{error}</p>}
     {deletedNotice && <p className={styles.status} role="status">{deletedNotice}</p>}
     <div className={styles.inboxColumns}>
@@ -252,7 +254,7 @@ export function AdminInbox({ onNavigationBlocked }: { onNavigationBlocked: () =>
         const result = await supabase.rpc('inbox_alerts', { p_enabled: enabled });
         if (version !== epoch.current) return;
         if (result.error) setError(inboxError(result.error)); else setAlerts(enabled);
-      }} /> Email alerts ({trial ? (trial.active && trial.alerts ? 'test' : 'paused') : 'simulated'})</label>
+      }} /> Email alerts ({trial ? (trial.active && trial.alerts ? 'test' : 'paused') : mail.mode === 'simulation' ? 'simulated' : mail.mode})</label>
     </div>
         <p className={styles.resultCount} role="status">{loading ? 'Loading messages…' : `${filtered.length} ${filtered.length === 1 ? 'message' : 'messages'}`}</p>
         <div className={styles.messageList}>
@@ -279,8 +281,8 @@ export function AdminInbox({ onNavigationBlocked }: { onNavigationBlocked: () =>
             {selected.history?.map(item => <article className={styles.entry} key={item.id} data-direction={item.direction}>
               <strong>{item.direction === 'out' ? 'Socrates' : 'User'}</strong> · {dateLabel(item.at,true)} UTC
               <p>{item.body}</p>
-              {item.direction === 'out' && <small>{trial?.thread === selected.id ? 'Test email' : 'Simulated'} · {item.state}</small>}
-              {item.state === 'failed' && <button type="button" className={styles.secondary} disabled={busy} onClick={() => void send(item.id)}>Retry</button>}
+              {item.direction === 'out' && <small>{trial?.thread === selected.id ? 'Test email' : mail.ids.includes(item.id) ? 'Email' : 'Simulated'} · {mail.review.includes(item.id) ? 'Check delivery' : item.state}</small>}
+              {item.state === 'failed' && (trial || mail.mode === 'simulation' || (mail.mode === 'live' && mail.ids.includes(item.id))) && <button type="button" className={styles.secondary} disabled={busy} onClick={() => void send(item.id)}>Retry</button>}
             </article>)}
             {selected.can_reply ? <section className={styles.compose}>
               <label htmlFor="inbox-reply">Reply to user</label>
@@ -292,7 +294,7 @@ export function AdminInbox({ onNavigationBlocked }: { onNavigationBlocked: () =>
               }} />
               <div className={styles.saveActions}>
                 <button type="button" className={styles.secondary} disabled={busy || !reply} onClick={discardReply}>Discard reply</button>
-                <button type="button" className={styles.primary} disabled={busy || !!drafts[selected.id] || !reply?.body.trim()} onClick={() => void send()}>Send Reply</button>
+                <button type="button" className={styles.primary} disabled={busy || mail.mode === 'paused' || mail.mode === 'loading' || !!drafts[selected.id] || !reply?.body.trim()} onClick={() => void send()}>Send Reply</button>
               </div>
               {drafts[selected.id] && <small>Save or discard your administrative changes first.</small>}
             </section> : <p>Reply unavailable · No active contact permission.</p>}

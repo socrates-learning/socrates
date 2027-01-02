@@ -46,6 +46,10 @@ export async function proxy(request: NextRequest) {
       },
     });
   }
+  // Only the dedicated POST handler authenticates cron tickets and signed provider events.
+  if (request.method === 'POST' && request.nextUrl.pathname === '/api/correspondence') {
+    return NextResponse.next();
+  }
   const proxyStartedAt = performance.now();
   const requestId = crypto.randomUUID();
   const pathname = request.nextUrl.pathname;

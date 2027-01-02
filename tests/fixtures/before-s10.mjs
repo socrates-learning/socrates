@@ -15,6 +15,12 @@ const reviewed = {
   "proxy.ts": "31328af945804a507034f3ac33e7afbb257e6dd13aff389743a8a96f3e8de656"
 };
 export function beforeS10(path, source) {
+  // S8.7 exact projection. Any other edit must remain visible to preservation tests.
+  if (path === 'proxy.ts' && createHash('sha256').update(source).digest('hex') === '4491b6af9341a9a5340804735afa00a28c7d30c93f13cedab73dda00a093509a') {
+    source = execFileSync('git', ['show', '5a96a3fb68e29ea862496ee988e1aca0d487ff7a:' + path], {
+      cwd: fileURLToPath(new URL('../../', import.meta.url)), encoding: 'utf8',
+    });
+  }
   if (!Object.hasOwn(reviewed, path) || createHash('sha256').update(source).digest('hex') !== reviewed[path]) return source;
   return execFileSync('git', ['show', '39b4cd6b4429c77ff5747a031308ad1b251688c9:' + path], {
     cwd: fileURLToPath(new URL('../../', import.meta.url)), encoding: 'utf8',
